@@ -1,0 +1,12 @@
+{
+  "_source": "docs.iyzico.com/ek-servisler/iptal-ve-iade (iptal yanıtı), read 2026-12-15; replace with a sandbox answer at S1",
+  "status": "success",
+  "locale": "en",
+  "systemTime": 1687113618054,
+  "conversationId": "__CONVERSATION__",
+  "paymentId": "__PAYMENT_ID__",
+  "price": "__REFUND_PRICE__",
+  "currency": "TRY",
+  "authCode": "112233",
+  "hostReference": "mock00007iyzihostrfn"
+}

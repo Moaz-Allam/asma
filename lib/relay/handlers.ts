@@ -54,6 +54,8 @@ type Context = {
   payer_id: string;
   full_name: string | null;
   email: string | null;
+  /** The payer's sign in phone, E.164 (spec 0011-08b O-2); absent before its migration. */
+  phone?: string | null;
   settings: { hold_minutes: number; buyer_city: string } | null;
 };
 
@@ -138,6 +140,7 @@ export async function initializeCheckout(db: Db, psp: PspAdapter, row: OutboxRow
         id: ctx.payer_id,
         fullName: ctx.full_name,
         email: ctx.email,
+        phone: ctx.phone ?? null,
         city: ctx.settings.buyer_city,
         ip: ctx.payer_ip,
       },
@@ -273,7 +276,7 @@ export async function refundPayment(db: Db, psp: PspAdapter, row: OutboxRow): Pr
 
   let refunded: { pspRefundId: string };
   try {
-    refunded = await psp.refundPayment({ pspPaymentId, amount, currency });
+    refunded = await psp.refundPayment({ pspPaymentId, amount, currency, reference: refundId });
   } catch (error) {
     if (isPspError(error) && error.code === 'reconcile_mismatch') {
       raiseAlert('reconcile_mismatch', { recordId: refundId, region });

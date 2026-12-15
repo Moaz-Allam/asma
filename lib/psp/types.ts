@@ -55,6 +55,8 @@ export type CheckoutRequest = {
     id: string;
     fullName: string | null;
     email: string | null;
+    /** The verified sign in phone, E.164 (spec 0011-08b O-2). iyzico requires a GSM number. */
+    phone: string | null;
     city: string;
     ip: string | null;
   };
@@ -88,7 +90,11 @@ export type RetrievePaymentResult = {
   raw: Record<string, unknown>;
 };
 
-export type RefundRequest = { pspPaymentId: string; amount: number; currency: Currency };
+/**
+ * `reference` is our fee refund id (spec 0011-08b AC-7): the PSP's `conversationId` for the refund, since iyzico
+ * offers no idempotency key.
+ */
+export type RefundRequest = { pspPaymentId: string; amount: number; currency: Currency; reference: string };
 
 /** AC-11: `existing` when the PSP already held a refund of that amount and no new call was made. */
 export type RefundResult = { pspRefundId: string; existing: boolean };

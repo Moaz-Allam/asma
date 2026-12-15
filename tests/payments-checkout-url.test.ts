@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { checkoutHostsFor } from '@/lib/payments/checkout-hosts';
 import { isAllowedCheckoutUrl } from '@/lib/payments/checkout-url';
 import { createFakeAdapter } from '@/lib/psp/fake';
-import { createIyzicoAdapter } from '@/lib/psp/iyzico';
+import { createRefusingIyzicoAdapter } from '@/lib/psp/iyzico';
 import { createOffAdapter } from '@/lib/psp/off';
 
 /**
@@ -50,7 +50,9 @@ describe('the host lists (R-5): the adapters read theirs from lib/payments', () 
 
   it('iyzico: empty until S1, and the adapter matches', () => {
     expect(checkoutHostsFor('iyzico', 'https://x.example')).toEqual([]);
-    expect(createIyzicoAdapter().checkoutHosts).toEqual(checkoutHostsFor('iyzico', 'https://x.example'));
+    expect(createRefusingIyzicoAdapter().checkoutHosts).toEqual(
+      checkoutHostsFor('iyzico', 'https://x.example'),
+    );
   });
 
   it('off: empty', () => {
