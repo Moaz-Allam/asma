@@ -1,10 +1,12 @@
 import { MailIcon, MessageCircleIcon, PhoneIcon } from 'lucide-react';
+import Image from 'next/image';
 import { useTranslations } from 'next-intl';
 
 import { PaymentLogos } from '@/components/shared/PaymentLogos';
 import { SocialIcon } from '@/components/shared/SocialIcon';
 import { COMPANY, socialLinks } from '@/lib/legal/company';
 import { Link } from '@/lib/i18n/navigation';
+import { BRAND_LOGO } from '@/lib/payments/logos';
 import { supportHref } from '@/lib/region/support';
 
 const LINK = 'self-start hover:text-link';
@@ -44,7 +46,16 @@ export function SiteFooter({ whatsapp }: { whatsapp: string | null | undefined }
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-5 pt-9 pb-7.5 lg:px-8.5">
         <div className="grid grid-cols-2 gap-8 lg:grid-cols-4">
           <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
-            <p className="font-display text-subhead text-text-primary">{COMPANY.brand}</p>
+            <div className="flex items-center gap-3">
+              <Image
+                src={BRAND_LOGO}
+                alt=""
+                width={48}
+                height={48}
+                className="size-12 rounded-full object-cover"
+              />
+              <p className="font-display text-subhead text-text-primary">{COMPANY.brand}</p>
+            </div>
             <p className="max-w-72">{t('tagline')}</p>
             {social.length > 0 ? (
               <ul aria-label={t('followUs')} className="flex flex-wrap gap-2.5 pt-2">
