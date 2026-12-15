@@ -23,7 +23,14 @@ function gate(
     photos = false,
     siteUrl = 'https://aldebyani.com',
     company = 'complete',
-  }: { samples?: boolean; photos?: boolean; siteUrl?: string; company?: 'complete' | 'missing' } = {},
+    reviewed = true,
+  }: {
+    samples?: boolean;
+    photos?: boolean;
+    siteUrl?: string;
+    company?: 'complete' | 'missing';
+    reviewed?: boolean;
+  } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), 'launch-gate-'));
   mkdirSync(join(root, 'messages'));
@@ -32,9 +39,10 @@ function gate(
   writeFileSync(
     join(root, 'lib', 'legal', 'company.ts'),
     company === 'complete'
-      ? "tradeName: 'X A.Ş.',\nmersis: '0',\naddress: 'a',\nkep: 'k',\nphone: 'p',\n"
+      ? "tradeName: 'X A.Ş.',\nmersis: '0',\naddress: 'a',\nkep: 'k',\nemail: 'e',\nphone: 'p',\n"
       : "tradeName: null,\nmersis: null,\naddress: 'a',\nkep: 'k',\nphone: 'p',\n",
   );
+  writeFileSync(join(root, 'lib', 'legal', 'review.ts'), `export const LEGAL_REVIEWED = ${reviewed};\n`);
   for (const locale of ['ar', 'tr', 'en']) {
     writeFileSync(join(root, 'messages', `${locale}.json`), JSON.stringify(messages));
   }
@@ -94,6 +102,12 @@ describe('the launch gate', () => {
     const run = gate({ a: 'Merhaba' }, { company: 'missing' });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('tradeName, mersis');
+  });
+
+  it('fails while the legal texts await the lawyer (B10)', () => {
+    const run = gate({ a: 'Merhaba' }, { reviewed: false });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('LEGAL_REVIEWED');
   });
 
   it('fails on the real catalogues today, which is why it is not in CI', () => {

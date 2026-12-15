@@ -65,10 +65,10 @@ describe('siteUrl', () => {
 });
 
 describe('legal pages and alternates', () => {
-  it('lets the legal pages into search once no draft marker remains', async () => {
+  it('holds the legal pages out of search until a lawyer has reviewed them (B10, D235)', async () => {
     const site = await loadSite({});
-    expect(site.legalPageIsFinal('terms')).toBe(true);
-    expect(site.legalPageIsFinal('privacy')).toBe(true);
+    expect(site.legalPageIsFinal('terms')).toBe(false);
+    expect(site.legalPageIsFinal('privacy')).toBe(false);
   });
 
   it('names the three locales and x-default', async () => {

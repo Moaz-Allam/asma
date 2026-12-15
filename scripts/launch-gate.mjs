@@ -53,13 +53,20 @@ function main() {
     console.error('launch:gate: public/landing/ still holds borrowed photos (BORROWED_PHOTOS = true, D109).');
   }
   const company = readFileSync(join(process.cwd(), 'lib', 'legal', 'company.ts'), 'utf8');
-  const missing = ['tradeName', 'mersis', 'address', 'kep', 'phone'].filter((field) =>
-    new RegExp(`\\b${field}: null`).test(company),
+  const missing = ['tradeName', 'mersis', 'address', 'kep', 'email', 'phone'].filter((field) =>
+    new RegExp(`\\b${field}: (null|'\\s*')`).test(company),
   );
   if (missing.length > 0) {
     failed = true;
     console.error(
       `launch:gate: lib/legal/company.ts still misses ${missing.join(', ')} (iyzico's contact section, D235).`,
+    );
+  }
+  const review = readFileSync(join(process.cwd(), 'lib', 'legal', 'review.ts'), 'utf8');
+  if (!/LEGAL_REVIEWED = true/.test(review)) {
+    failed = true;
+    console.error(
+      'launch:gate: the legal texts await the lawyer (B10): lib/legal/review.ts says LEGAL_REVIEWED = false.',
     );
   }
   if (!process.env.APP_SITE_URL) {

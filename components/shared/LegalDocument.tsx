@@ -11,11 +11,17 @@ export type LegalPage = 'about' | 'contact' | 'terms' | 'privacy' | 'distanceSal
 /** A section in the catalogue: `heading`, paragraphs `p01`, `p02`, … and list items `i01`, `i02`, … in order. */
 type Section = Record<string, string> & { heading: string };
 
-function parts(section: Section, prefix: 'p' | 'i'): string[] {
+function parts(section: Section, prefix: 'p' | 'i'): Array<{ key: string; text: string }> {
   return Object.keys(section)
     .filter((key) => key.startsWith(prefix))
     .sort()
-    .map((key) => section[key] ?? '');
+    .map((key) => ({ key, text: section[key] ?? '' }));
+}
+
+/** `t.raw` returns the key path for a missing key; a page with no sections is a bug, so it fails loudly. */
+function readSections(raw: unknown, page: LegalPage): Record<string, Section> {
+  if (typeof raw !== 'object' || raw === null) throw new Error(`Legal.pages.${page}.sections is missing`);
+  return raw as Record<string, Section>;
 }
 
 /**
@@ -34,8 +40,9 @@ export async function LegalDocument({
   children?: ReactNode;
 }) {
   const t = await getTranslations('Legal');
-  const sections = Object.values(t.raw(`pages.${page}.sections`) as Record<string, Section>).map(
-    (section) => ({
+  const sections = Object.entries(readSections(t.raw(`pages.${page}.sections`), page)).map(
+    ([key, section]) => ({
+      key,
       heading: section.heading,
       paragraphs: parts(section, 'p'),
       items: parts(section, 'i'),
@@ -53,17 +60,17 @@ export async function LegalDocument({
         {showCompany ? <CompanyDetails /> : null}
         {children}
         {sections.map((section) => (
-          <section key={section.heading} className="flex flex-col gap-3">
+          <section key={section.key} className="flex flex-col gap-3">
             <h2 className="font-display text-subhead text-text-primary">{section.heading}</h2>
             {section.paragraphs.map((paragraph) => (
-              <p key={paragraph} className="max-w-88ch text-body leading-relaxed text-text-primary">
-                {paragraph}
+              <p key={paragraph.key} className="max-w-88ch text-body leading-relaxed text-text-primary">
+                {paragraph.text}
               </p>
             ))}
             {section.items.length > 0 ? (
               <ul className="flex max-w-88ch list-disc flex-col gap-2 ps-6 text-body leading-relaxed text-text-primary">
                 {section.items.map((item) => (
-                  <li key={item}>{item}</li>
+                  <li key={item.key}>{item.text}</li>
                 ))}
               </ul>
             ) : null}

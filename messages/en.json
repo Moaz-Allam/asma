@@ -427,11 +427,11 @@
         "sections": {
           "s01": {
             "heading": "Support",
-            "p01": "Adding your request number when you write about a request or a payment helps us answer faster. You can also raise a problem with a job through “Report a problem” on the request page."
+            "p01": "Adding the link to your request page when you write about a request or a payment helps us answer faster. You can also raise a problem with a job through “Report a problem” on the request page."
           },
           "s02": {
             "heading": "Requests about your personal data",
-            "p01": "You can send requests under Turkey’s Personal Data Protection Law No. 6698 in writing to our email or KEP address. We answer within thirty days at the latest."
+            "p01": "You can send requests under Turkey’s Personal Data Protection Law No. 6698 in writing, to our KEP address, or by email to our address from the email address registered on the platform. We answer within thirty days at the latest."
           }
         }
       },
@@ -449,7 +449,7 @@
           },
           "s03": {
             "heading": "3. Your account",
-            "p01": "An account is opened by verifying a mobile number; daily sign-in is by phone number and password. Your information must be true and current, you must not share your password, and you are responsible for what is done from your account. People under 18 may not open an account."
+            "p01": "An account is opened by verifying a mobile number; daily sign-in is by phone number and password. You must be 18 or over to use the platform. Your information must be true and current, you must not share your password, and you are responsible for what is done from your account."
           },
           "s04": {
             "heading": "4. Requests and applications",
@@ -479,7 +479,7 @@
             "heading": "9. Prohibited conduct",
             "i01": "Opening an account in someone else’s name or with false information.",
             "i02": "Trying to share or obtain contact details before the fees are paid.",
-            "i03": "Using the platform to take payments outside it, or posting misleading or unlawful content.",
+            "i03": "Sharing contact details outside the platform to avoid its fees, trying to move the fees off the platform, or posting misleading or unlawful content.",
             "i04": "Trying to undermine the platform’s security or collect data with automated tools."
           },
           "s10": {
@@ -537,7 +537,7 @@
           },
           "s05": {
             "heading": "5. Who we share it with",
-            "i01": "The other party: once both fees are paid, name, phone and job address are shared with the other side of the job.",
+            "i01": "The other party: once both fees are paid, name, phone and job address are shared with the other side of the job; the provider’s address is also shown to the customer in the service agreement.",
             "i02": "Payment institution: iyzico, for fee payments and refunds.",
             "i03": "Infrastructure and service providers: hosting and database, SMS verification, email delivery, error monitoring, cookie-free usage analytics, maps and bot protection.",
             "i04": "Competent public authorities: when lawfully requested."
@@ -574,7 +574,7 @@
           },
           "s12": {
             "heading": "12. How to apply",
-            "p01": "Send your request in writing to the email or KEP address on this page. Requests are concluded free of charge within thirty days at the latest, depending on their nature."
+            "p01": "Send your request in line with the Communiqué on the Procedures and Principles of Application to the Data Controller: in writing to the address on this page, to our KEP address, or by email to our address from the email address registered on the platform. Requests are concluded within thirty days at the latest, depending on their nature. This is free as a rule; if it involves a separate cost, the fee in the tariff set by the Personal Data Protection Board may be charged."
           }
         }
       },
@@ -593,7 +593,7 @@
           },
           "s03": {
             "heading": "3. Main features and price",
-            "p01": "The commission is shown clearly before the request is posted and on the payment page. The amount on the payment page is the full amount due; no delivery or other charge is added. Payment is made once, by card, on iyzico’s secure payment page.",
+            "p01": "The commission is shown clearly before the request is posted and on the payment page. The amount on the payment page is the full amount due; no delivery or other charge is added. Payment is made by card on iyzico’s secure payment page.",
             "p02": "The job price is outside this contract; the buyer pays it in cash directly to the provider after the service, and it never passes through the platform."
           },
           "s04": {
@@ -603,7 +603,7 @@
           },
           "s05": {
             "heading": "5. Right of withdrawal",
-            "p01": "Before contact details open, the buyer may withdraw from the contract by cancelling the request, without giving a reason and without any penalty; the full commission is then refunded. Withdrawal can be made with the cancel button on the request page or by writing to the email address on this page.",
+            "p01": "The buyer may withdraw from the contract within fourteen days of the day it is formed, without giving a reason and without any penalty; this right ends, however, when contact details open, as set out in the next paragraph. Cancelling the request before contact details open counts as withdrawal, and the full commission is refunded. Withdrawal can be made with the cancel button on the request page, by a clear written statement to the email address on this page, or with the model withdrawal form annexed to the Distance Contracts Regulation.",
             "p02": "Under article 15(1)(ğ) of the Distance Contracts Regulation, for a service started with the buyer’s consent and fully performed when contact details open, the right of withdrawal cannot be used after contact details have opened. Before paying, the buyer confirms they know this and consent to the service being performed at once."
           },
           "s06": {
@@ -630,7 +630,7 @@
         "sections": {
           "s01": {
             "heading": "Delivery",
-            "p01": "The platform’s service is delivered digitally: once both fees are paid, contact details appear at once in both sides’ accounts and the service agreement can be downloaded there. The home service itself is done by the provider at the address and date in the request."
+            "p01": "The platform’s service is delivered digitally: once both fees are paid, contact details appear at once in both sides’ accounts and the service agreement can be downloaded from the request page. The home service itself is done by the provider at the address and date in the request."
           },
           "s02": {
             "heading": "Customer cancellations and refunds",
@@ -2799,7 +2799,8 @@
     }
   },
   "Agreement": {
-    "checkbox": "I accept the <agreement>service agreement</agreement>, the <terms>terms</terms> and the <sales>distance sales contract</sales>.",
+    "checkbox": "I accept the <agreement>service agreement</agreement>, the <terms>terms</terms> and the <sales>distance sales contract</sales> with its preliminary information. I ask for the service to be performed at once and know that my right of withdrawal ends when contact details open.",
+    "checkboxProvider": "I accept the <agreement>service agreement</agreement> and the <terms>terms</terms>.",
     "required": "Tick the box to accept the service agreement first.",
     "card": {
       "title": "Your service agreement is ready",

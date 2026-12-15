@@ -426,11 +426,11 @@
         "sections": {
           "s01": {
             "heading": "Destek",
-            "p01": "Bir talep ya da ödemeyle ilgili yazarken talep numaranızı eklemeniz yanıtı hızlandırır. Bir işle ilgili sorunu, talep sayfasındaki “Sorun bildir” ile de iletebilirsiniz."
+            "p01": "Bir talep ya da ödemeyle ilgili yazarken talep sayfanızın bağlantısını eklemeniz yanıtı hızlandırır. Bir işle ilgili sorunu, talep sayfasındaki “Sorun bildir” ile de iletebilirsiniz."
           },
           "s02": {
             "heading": "Kişisel verilerinizle ilgili başvurular",
-            "p01": "6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki başvurularınızı e-posta ya da KEP adresimize yazılı olarak iletebilirsiniz. Başvurular en geç otuz gün içinde yanıtlanır."
+            "p01": "6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamındaki başvurularınızı yazılı olarak, KEP adresimize ya da platformda kayıtlı e-posta adresinizden e-posta adresimize iletebilirsiniz. Başvurular en geç otuz gün içinde yanıtlanır."
           }
         }
       },
@@ -448,7 +448,7 @@
           },
           "s03": {
             "heading": "3. Hesap",
-            "p01": "Hesap, cep telefonu numarası doğrulanarak açılır; günlük giriş telefon numarası ve şifreyle yapılır. Verdiğiniz bilgilerin doğru ve güncel olması, şifrenizi kimseyle paylaşmamanız ve hesabınızdan yapılan işlemlerden sorumlu olmanız gerekir. 18 yaşından küçükler hesap açamaz."
+            "p01": "Hesap, cep telefonu numarası doğrulanarak açılır; günlük giriş telefon numarası ve şifreyle yapılır. Platformu kullanmak için 18 yaşını doldurmuş olmak gerekir. Verdiğiniz bilgilerin doğru ve güncel olması, şifrenizi kimseyle paylaşmamanız ve hesabınızdan yapılan işlemlerden sorumlu olmanız gerekir."
           },
           "s04": {
             "heading": "4. Talepler ve başvurular",
@@ -478,7 +478,7 @@
             "heading": "9. Yasak davranışlar",
             "i01": "Başkasının adına ya da sahte bilgiyle hesap açmak.",
             "i02": "İletişim bilgilerini ücretler ödenmeden önce paylaşmaya ya da almaya çalışmak.",
-            "i03": "Platform dışında ödeme almak için platformu kullanmak, yanıltıcı ya da hukuka aykırı içerik yayınlamak.",
+            "i03": "Platform ücretlerini ödememek için iletişim bilgilerini platform dışında paylaşmak, ücretleri platform dışına taşımaya çalışmak ya da yanıltıcı veya hukuka aykırı içerik yayınlamak.",
             "i04": "Platformun güvenliğini bozmaya, otomatik araçlarla veri toplamaya çalışmak."
           },
           "s10": {
@@ -536,7 +536,7 @@
           },
           "s05": {
             "heading": "5. Aktarım",
-            "i01": "Karşı taraf: iki ücret de ödendiğinde ad, telefon ve iş adresi işin diğer tarafıyla paylaşılır.",
+            "i01": "Karşı taraf: iki ücret de ödendiğinde ad, telefon ve iş adresi işin diğer tarafıyla paylaşılır; hizmet verenin adresi hizmet sözleşmesinde müşteriye de gösterilir.",
             "i02": "Ödeme kuruluşu: ücret ödemeleri ve iadeleri için iyzico.",
             "i03": "Altyapı ve hizmet sağlayıcılar: barındırma ve veritabanı, SMS doğrulama, e-posta gönderimi, hata izleme, çerezsiz kullanım analizi, harita ve bot koruması hizmetleri.",
             "i04": "Yetkili kamu kurum ve kuruluşları: hukuken talep edilmesi hâlinde."
@@ -573,7 +573,7 @@
           },
           "s12": {
             "heading": "12. Başvuru",
-            "p01": "Başvurularınızı bu sayfadaki e-posta ya da KEP adresine yazılı olarak iletebilirsiniz. Başvurular niteliğine göre en geç otuz gün içinde ücretsiz olarak sonuçlandırılır."
+            "p01": "Başvurularınızı Veri Sorumlusuna Başvuru Usul ve Esasları Hakkında Tebliğ’e uygun olarak; yazılı olarak bu sayfadaki adrese, KEP adresimize ya da platformda kayıtlı e-posta adresinizden e-posta adresimize iletebilirsiniz. Başvurular niteliğine göre en geç otuz gün içinde sonuçlandırılır. İşlem kural olarak ücretsizdir; ayrıca bir maliyet gerektirirse Kişisel Verileri Koruma Kurulunca belirlenen tarifedeki ücret alınabilir."
           }
         }
       },
@@ -592,7 +592,7 @@
           },
           "s03": {
             "heading": "3. Hizmetin temel nitelikleri ve bedeli",
-            "p01": "Komisyon tutarı, talep yayınlanmadan önce ve ödeme sayfasında açıkça gösterilir. Ödeme sayfasında gösterilen tutar ödenecek tutarın tamamıdır; ayrıca kargo ya da başka bir ücret alınmaz. Ödeme, iyzico güvenli ödeme sayfasında kartla, tek seferde yapılır.",
+            "p01": "Komisyon tutarı, talep yayınlanmadan önce ve ödeme sayfasında açıkça gösterilir. Ödeme sayfasında gösterilen tutar ödenecek tutarın tamamıdır; ayrıca kargo ya da başka bir ücret alınmaz. Ödeme, iyzico güvenli ödeme sayfasında kartla yapılır.",
             "p02": "İşin bedeli bu sözleşmenin dışındadır; hizmetten sonra alıcı tarafından doğrudan hizmet verene nakit olarak ödenir ve platformdan geçmez."
           },
           "s04": {
@@ -602,7 +602,7 @@
           },
           "s05": {
             "heading": "5. Cayma hakkı",
-            "p01": "Alıcı, iletişim bilgileri açılmadan önce, herhangi bir gerekçe göstermeden ve cezai şart ödemeden talebini iptal ederek sözleşmeden cayabilir; bu durumda ödediği komisyonun tamamı iade edilir. Cayma, talep sayfasındaki iptal düğmesiyle ya da bu sayfadaki e-posta adresine yazılarak bildirilebilir.",
+            "p01": "Alıcı, sözleşmenin kurulduğu günden başlayarak on dört gün içinde, herhangi bir gerekçe göstermeden ve cezai şart ödemeden sözleşmeden cayabilir; ancak bu hak aşağıdaki paragrafta belirtildiği gibi iletişim bilgileri açıldığında sona erer. İletişim bilgileri açılmadan önce talebin iptal edilmesi cayma sayılır ve ödenen komisyonun tamamı iade edilir. Cayma; talep sayfasındaki iptal düğmesiyle, bu sayfadaki e-posta adresine açık bir yazılı beyanla ya da Mesafeli Sözleşmeler Yönetmeliği ekindeki örnek cayma formuyla bildirilebilir.",
             "p02": "Mesafeli Sözleşmeler Yönetmeliği m.15/1(ğ) uyarınca, alıcının onayıyla ifasına başlanan ve iletişim bilgilerinin açılmasıyla tamamen ifa edilen hizmette, iletişim bilgileri açıldıktan sonra cayma hakkı kullanılamaz. Alıcı, ödemeden önce bu durumu bildiğini ve hizmetin hemen ifa edilmesini onayladığını kabul eder."
           },
           "s06": {
@@ -629,7 +629,7 @@
         "sections": {
           "s01": {
             "heading": "Teslimat",
-            "p01": "Platformun hizmeti dijital olarak teslim edilir: iki ücret de ödendiğinde iletişim bilgileri anında iki tarafın hesabında görünür ve hizmet sözleşmesi hesaptan indirilebilir. Ev hizmetinin kendisi, hizmet veren tarafından talepte belirtilen adreste ve tarihte yapılır."
+            "p01": "Platformun hizmeti dijital olarak teslim edilir: iki ücret de ödendiğinde iletişim bilgileri anında iki tarafın hesabında görünür ve hizmet sözleşmesi talep sayfasından indirilebilir. Ev hizmetinin kendisi, hizmet veren tarafından talepte belirtilen adreste ve tarihte yapılır."
           },
           "s02": {
             "heading": "Müşterinin iptal ve iade hakları",
@@ -2799,7 +2799,8 @@
     }
   },
   "Agreement": {
-    "checkbox": "<agreement>Hizmet sözleşmesini</agreement>, <terms>kullanım koşullarını</terms> ve <sales>mesafeli satış sözleşmesini</sales> okudum, kabul ediyorum.",
+    "checkbox": "<agreement>Hizmet sözleşmesini</agreement>, <terms>kullanım koşullarını</terms> ve ön bilgilendirmeyle birlikte <sales>mesafeli satış sözleşmesini</sales> kabul ediyorum. Hizmetin hemen ifa edilmesini istiyorum; iletişim bilgileri açıldıktan sonra cayma hakkımın sona ereceğini biliyorum.",
+    "checkboxProvider": "<agreement>Hizmet sözleşmesini</agreement> ve <terms>kullanım koşullarını</terms> kabul ediyorum.",
     "required": "Önce hizmet sözleşmesini kabul etmek için kutuyu işaretleyin.",
     "card": {
       "title": "Hizmet sözleşmeniz hazır",

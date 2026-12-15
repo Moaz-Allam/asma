@@ -42,7 +42,7 @@ Status key: ✅ done · ⚠️ partly · ❌ missing · 👤 owner only
 | Hakkımızda (about) | ✅ | `/about` |
 | İletişim section reachable from the home page | ✅ | `/contact`, in the footer of every public page |
 | İletişim: ticaret unvanı, MERSİS, head office address (company) or name, tax number, address (esnaf) | 👤 | Fill in `lib/legal/company.ts`; empty fields are left off the page |
-| İletişim: KEP address, email, phone | ⚠️ 👤 | Email shown (`info@aldebyanigroup.com`); KEP and phone from the client |
+| İletişim: KEP address, email, phone | ⚠️ 👤 | Email shown (`info@aldebyanigroup.com`, a Hostinger mailbox, active 2026-12-15; someone must read it); KEP and phone from the client |
 | Kullanım koşulları (terms) | ✅ | `/terms` |
 
 ## D. Technical go-live
@@ -58,7 +58,7 @@ Status key: ✅ done · ⚠️ partly · ❌ missing · 👤 owner only
 
 Note: the sandbox 3DS code is given as `283126` on one docs page and `123456` on another; check in the sandbox.
 
-Legal texts: drafted from the product rules, not by a lawyer; have a lawyer review them (B10).
+Legal texts: drafted from the product rules, not by a lawyer; have a lawyer review them (B10). They stay visible but out of search until `lib/legal/review.ts` says `LEGAL_REVIEWED = true`. The texts quote the 24 hour pay window and three picks: if admin changes `payment_window_hours` or `max_reselections`, change the texts too.
 
 ## What to do now
 

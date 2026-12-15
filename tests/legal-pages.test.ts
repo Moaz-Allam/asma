@@ -61,10 +61,27 @@ describe('legal pages (D235)', () => {
     expect(refunds).toContain('24 saat');
   });
 
-  it('links the distance sales contract from the agreement tick before every payment', () => {
+  it('links the distance sales contract from the customer tick only; a provider is not the buyer', () => {
     for (const catalogue of Object.values(CATALOGUES)) {
       expect(catalogue.Agreement.checkbox).toMatch(/<sales>[^<]+<\/sales>/);
+      expect(catalogue.Agreement.checkboxProvider).not.toContain('<sales>');
+      expect(catalogue.Agreement.checkboxProvider).toMatch(/<agreement>[^<]+<\/agreement>/);
     }
+    const payButton = readFileSync(
+      join(process.cwd(), 'components', 'features', 'payments', 'PayButton.tsx'),
+      'utf8',
+    );
+    expect(payButton).toContain("payer={target.kind === 'commission' ? 'customer' : 'provider'}");
+    const offers = readFileSync(
+      join(process.cwd(), 'components', 'features', 'requests', 'OfferList.tsx'),
+      'utf8',
+    );
+    expect(offers).toContain('payer="customer"');
+  });
+
+  it('asks the customer to request immediate performance in the tick (Yönetmelik m.15/1(ğ))', () => {
+    expect(tr.Agreement.checkbox).toContain('hemen ifa edilmesini istiyorum');
+    expect(JSON.stringify(tr.Legal.pages.distanceSales)).toContain('on dört gün');
   });
 
   it('names a label for every company field in every locale', () => {

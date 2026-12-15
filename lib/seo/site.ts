@@ -3,6 +3,7 @@ import 'server-only';
 import { appEnv } from '@/lib/deployment';
 import { getEnv } from '@/lib/env';
 import { LOCALES } from '@/lib/i18n/direction';
+import { LEGAL_REVIEWED } from '@/lib/legal/review';
 import en from '@/messages/en.json';
 
 /**
@@ -22,9 +23,9 @@ export function indexable(): boolean {
   return Boolean(getEnv().APP_SITE_URL) && appEnv(process.env) === 'production';
 }
 
-/** A legal page stays out of search while any of its text carries the draft marker (D100, D235). */
+/** A legal page stays out of search until a lawyer has reviewed the texts (B10) and while any text is a draft (D100, D235). */
 export function legalPageIsFinal(page: keyof typeof en.Legal.pages): boolean {
-  return !JSON.stringify(en.Legal.pages[page]).includes('[draft]');
+  return LEGAL_REVIEWED && !JSON.stringify(en.Legal.pages[page]).includes('[draft]');
 }
 
 /** `hreflang` for one public path: the three locales, and `x-default` on the bare path (D19). */
