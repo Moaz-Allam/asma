@@ -31,7 +31,8 @@ updates:
       - dependency-name: eslint
         versions: ['>=10']
       # TypeScript 7 failed CI (the Go compiler breaks the typescript-eslint and
-      # Next toolchains we pin). Stay on 5.x until both support it.
+      # Next toolchains we pin). 6.x is held back on purpose too: a major moves
+      # only by hand, with its own PR, after launch.
       - dependency-name: typescript
         versions: ['>=6']
 
