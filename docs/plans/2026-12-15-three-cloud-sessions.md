@@ -1,11 +1,12 @@
 # Three parallel cloud sessions to launch (plan, 2026-12-15)
 
-Status: **draft, waiting for the owner's go.** Nothing here has started.
+Status: **started 2026-12-15 on the owner's go** (Opus 5.5, one cloud session each).
 
 ## Where we are
 
 - Built and merged: positions 00 to 20b, plus 01b and 19a/19b; the design restyle (PR #79); the Turkish translation
-  (PR #78); the map worker fix (PR #82). PR #84 (the iyzico pay page and logo band) is in CI.
+  (PR #78); the map worker fix (PR #82); the iyzico pay page and logo band (PR #84); the pages iyzico asks every
+  merchant site for and the new footer (PR #86, D235). PR #85 (sign in codes by WhatsApp) is another session's.
 - Left to build: **21** (launch hardening, PR #80, conflicting) and **08b** (the real iyzico driver, waits on S1).
 - Left before launch: gates G1, G2 and G3, review carry-overs (R12 to R26), real calls owed (AC-13, AC-16, AC-17,
   AC-21, AC-25, AC-26, AC-27, AC-29), owner steps (S1, S20, S22, S43, Vercel Pro), and the blockers B2, B3, B5, B6, B9,
@@ -19,7 +20,7 @@ Status: **draft, waiting for the owner's go.** Nothing here has started.
    (`checks`, `database`, `e2e`) → `/check review` on a different model + `slice-reviewer` (+ `security-reviewer` on
    money, auth, PII or storage) → fixes → migration pushed to the cloud by the main session (the CLI is logged in here,
    not in the cloud) → merge.
-2. **Start point:** `master` after PR #84 merges. Each session works on its own branch (named below), never on
+2. **Start point:** `master` after PRs #84 and #86 merge (and #85 when it lands: rebase onto it). Each session works on its own branch (named below), never on
    another session's branch, never force pushes.
 3. **No local Docker** in the cloud either: pgTAP and e2e run on GitHub only.
 4. **File fences.** Each session touches only its own paths (below). `messages/{ar,en,tr}.json` is shared: each
@@ -42,17 +43,15 @@ Status: **draft, waiting for the owner's go.** Nothing here has started.
    (`security-reviewer`, written to `docs/reviews/`); RLS performance pass (`get_advisors`, indexes on policy columns);
    admin two-step sign-in (D96) through `lib/auth` and the admin guards; backups and a tested restore runbook; wipe
    test data runbook; staging project plan; error, not-found and loading pages.
-3. The iyzico merchant site pages (iyzico help centre rules, `context/library-docs.md`): **Hakkımızda**, an
-   **İletişim** section reachable from the home page (trade name, MERSİS, head office address, KEP, email, phone),
-   **mesafeli satış sözleşmesi**, **teslimat ve iade** terms for a service, next to the existing privacy and terms
-   pages. Text marked `[draft]` until legal sign-off (B10). Footer links in all three locales.
+3. ~~The iyzico merchant site pages~~: **done in PR #86** (D235). Keep its pages, footer and `lib/legal/**` as they
+   are; the company details still to fill in `lib/legal/company.ts` come from the owner only.
 4. Carry-overs that sit in its files: R21 (admin operations), R25/R26 admin items, R22 (01b auth items).
 
 **Paths:** `app/[locale]/(public)/**`, `app/[locale]/(admin)/**`, `app/[locale]/(auth)/**`, `app/**/error.tsx`,
 `not-found.tsx`, `loading.tsx`, `lib/auth/**`, `lib/admin-*/**`, `proxy.ts`, `next.config.ts`, `lib/security/**`,
 `components/features/admin/**`, `components/features/auth/**`, `docs/runbooks/**`, its migrations.
 
-**Owner inputs:** company details for İletişim (trade name, MERSİS, address, KEP, phone); admin two-step method;
+**Owner inputs:** admin two-step method;
 Vercel Pro and a staging project (both cost money: ask first).
 
 ## Session B: 08b, the real iyzico driver (branch `feat/08b-iyzico`)
@@ -85,8 +84,7 @@ the iyzico merchant application.
 
 1. Rebase and finish PR #81 (map, provider navigation, locale persistence). Leave `proxy.ts` to A: if #81 needs a
    proxy change, hand it to A.
-2. The `[draft]` label removal kept in `stash@{0}` on the owner's machine is **not** in the cloud: redo it from the
-   handover (`docs/handover-2026-12-15-pay-page-design.md`, part B) where the legal text is final, else leave it.
+2. ~~The `[draft]` label removal~~: **done in PR #86.**
 3. R18, the email carry-overs needed before mail goes on (S43): `emails_housekeeping` marks stale `email.send` rows;
    a tighter `profiles.email` check or a quiet `validation_error`; an alert when `emails_enabled` is on but the driver
    is `off`. Then S43 is the owner's switch.
@@ -95,7 +93,7 @@ the iyzico merchant application.
    AGENTS.md's stack table.
 5. Carry-overs in its files: R19 (reports), R24 (notifications), R23 (ratings UI items).
 
-**Paths:** `components/layout/**` (except the footer band, owned by #84), `lib/maps/**`, `lib/navigation/**`,
+**Paths:** `components/layout/**` (except `SiteFooter.tsx`, owned by #86), `lib/maps/**`, `lib/navigation/**`,
 `lib/i18n/**`, `lib/email/**`, `lib/relay/email*`, `lib/reports/**`, `lib/notifications/**`, `package*.json`,
 `.github/dependabot.yml`, its migrations.
 
