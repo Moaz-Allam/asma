@@ -30,6 +30,10 @@ updates:
       # Remove this ignore only once that plugin supports ESLint 10.
       - dependency-name: eslint
         versions: ['>=10']
+      # TypeScript 7 failed CI (the Go compiler breaks the typescript-eslint and
+      # Next toolchains we pin). Stay on 5.x until both support it.
+      - dependency-name: typescript
+        versions: ['>=6']
 
   - package-ecosystem: github-actions
     directory: /
