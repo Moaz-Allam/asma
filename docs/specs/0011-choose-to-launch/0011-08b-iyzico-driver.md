@@ -241,7 +241,8 @@ keys; turns the recorded fixtures into a live sandbox check, B3), S2 (live terms
 `lib/psp/iyzico-decimal.ts` (AC-3), `lib/psp/iyzico-map.ts` (answer mapping, the allowlist); `lib/psp/index.ts` (config);
 `lib/psp/types.ts` (`RefundRequest.reference`, the buyer fields); `lib/relay/handlers.ts` (passes them);
 `lib/payments/checkout-hosts.ts` (AC-11, after #86); `lib/requests/schemas.ts` and the pay pages (AC-14, after #86);
-the migration (`checkout_context`, `my_checkout`); `tests/psp-iyzico.test.ts`, `tests/psp-contract.test.ts`,
+the migration `supabase/migrations/20261220090000_iyzico_driver.sql` (`checkout_context`, `my_checkout`) and
+`supabase/tests/46_iyzico_driver.test.sql`; `tests/psp-iyzico.test.ts`, `tests/psp-contract.test.ts`,
 `tests/fixtures/iyzico/`; `docs/launch-setup.md`.
 
 **Value sourcing**:
