@@ -10,8 +10,12 @@ import type { EmailDriver, OutgoingEmail, SendResult } from '@/lib/email';
  * id, the template and the outcome. The SQL itself is proven in supabase/tests/29.
  */
 
-const mocks = vi.hoisted(() => ({ log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
+const mocks = vi.hoisted(() => ({
+  log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  raiseAlert: vi.fn(),
+}));
 vi.mock('@/lib/observability/log', () => ({ log: mocks.log }));
+vi.mock('@/lib/observability/alert', () => ({ raiseAlert: mocks.raiseAlert }));
 
 const { runEmail, claimLimit, EMAIL_SEND_INTERVAL_MS } = await import('@/lib/relay/email');
 
@@ -189,6 +193,27 @@ describe('the email task (AC-8, R-12)', () => {
     await runEmail({ db, driver: off, worker: 'w', origin: 'o' });
     expect(off.send).not.toHaveBeenCalled();
     expect(finishes).toEqual([{ id: row(1).id, outcome: 'email_off', detail: null }]);
+  });
+
+  it('alerts once per run when a sendable mail meets the off driver (R18)', async () => {
+    mocks.raiseAlert.mockClear();
+    const { db, finishes } = scripted([[row(1), row(2)]], {
+      [row(1).id]: send('new_offer'),
+      [row(2).id]: send('chosen'),
+    });
+    const off: EmailDriver = { name: 'off', send: vi.fn(async () => ({ outcome: 'email_off' as const })) };
+    await runEmail({ db, driver: off, worker: 'w', origin: 'o' });
+    expect(finishes.map((f) => f.outcome)).toEqual(['email_off', 'email_off']);
+    expect(mocks.raiseAlert).toHaveBeenCalledTimes(1);
+    expect(mocks.raiseAlert).toHaveBeenCalledWith('email_driver_off', { recordId: 'email' });
+  });
+
+  it('raises no alert when the database itself says email_off (the switch is off)', async () => {
+    mocks.raiseAlert.mockClear();
+    const { db } = scripted([[row(1)]], { [row(1).id]: { status: 'skip', reason: 'email_off' } });
+    const off: EmailDriver = { name: 'off', send: vi.fn(async () => ({ outcome: 'email_off' as const })) };
+    await runEmail({ db, driver: off, worker: 'w', origin: 'o' });
+    expect(mocks.raiseAlert).not.toHaveBeenCalled();
   });
 
   it('a context it cannot read, or a refusal, retries; a mail it cannot render is rejected', async () => {

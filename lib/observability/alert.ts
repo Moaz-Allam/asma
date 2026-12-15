@@ -80,7 +80,10 @@ export type AlertReason =
   // Spec 0011-19a AC-1: a region's quality settings are missing, malformed, or leave no slot for established
   // providers, so the card figures hide and probation and the reserved slots fail open. The record is the function
   // or the provider id.
-  | 'quality_settings_invalid';
+  | 'quality_settings_invalid'
+  // R18 (security review of 13): a region's emails_enabled is on, but the deployment's EMAIL_DRIVER is `off`, so
+  // every mail there ends unsent. Raised at most once per relay run. The record is `email`.
+  | 'email_driver_off';
 
 export type AlertCause = 'error' | 'missing' | 'not_boolean' | 'timeout';
 

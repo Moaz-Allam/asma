@@ -14,6 +14,7 @@ import {
   type RenderedEmail,
   type SendResult,
 } from '@/lib/email';
+import { raiseAlert } from '@/lib/observability/alert';
 import { log } from '@/lib/observability/log';
 import { downloadAgreement } from '@/lib/storage/agreements';
 
@@ -26,6 +27,10 @@ import { call } from './db';
  * the outbox key as the Idempotency-Key, and ends it through `finish_email`. Sends are paced to 2 a second
  * (Resend's default limit); skips cost nothing. Logs carry only the outbox id, the template and the outcome
  * (AC-9): never an address, a subject or a body.
+ *
+ * R18: `email_context` answers `email_off` itself while a region's `emails_enabled` is off, so a mail that reaches
+ * the `off` driver means the switch is on but the deployment has no driver. Each such mail still ends `email_off`
+ * (it is never sent later), and the run raises `email_driver_off` once.
  */
 
 export const EMAIL_CLAIM_LIMIT = 10;
@@ -98,6 +103,7 @@ export async function runEmail(options: EmailRunOptions): Promise<EmailRunResult
   const budgetEnd = start + EMAIL_RUN_BUDGET_MS;
   const result: EmailRunResult = { sent: 0, skipped: 0, failed: 0, retried: 0 };
   let lastSend = Number.NEGATIVE_INFINITY;
+  let driverOffAlerted = false;
 
   while (now() < deadline) {
     const rows = await call<EmailRow[]>(options.db, 'claim_email_outbox', {
@@ -126,6 +132,10 @@ export async function runEmail(options: EmailRunOptions): Promise<EmailRunResult
         continue;
       }
       if (options.driver.name === 'off') {
+        if (!driverOffAlerted) {
+          raiseAlert('email_driver_off', { recordId: 'email' });
+          driverOffAlerted = true;
+        }
         await finish(options.db, row, 'email_off');
         log.info('email_finished', { request_id: row.id, code: `${context.template}:email_off` });
         result.skipped += 1;

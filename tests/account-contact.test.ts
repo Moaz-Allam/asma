@@ -22,12 +22,17 @@ describe('the contact email', () => {
     expect(ContactEmailSchema.parse(null)).toBeNull();
   });
 
-  it.each(['not an email', 'a@b', '@example.com', `${'a'.repeat(250)}@example.com`, 7])(
-    'refuses %j',
-    (value) => {
-      expect(ContactEmailSchema.safeParse(value).success).toBe(false);
-    },
-  );
+  it.each([
+    'not an email',
+    'a@b',
+    '@example.com',
+    `${'a'.repeat(250)}@example.com`,
+    7,
+    // R18: what Resend refuses, as profiles_email_plain does
+    "o'brien@example.com",
+  ])('refuses %j', (value) => {
+    expect(ContactEmailSchema.safeParse(value).success).toBe(false);
+  });
 });
 
 describe('the support link', () => {

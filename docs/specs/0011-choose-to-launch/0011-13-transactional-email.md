@@ -263,7 +263,7 @@ live, then used, revoked or expired, and is deleted 30 days after it ends.
 | `queue_audit_email(audit_id)`, `queue_offer_email(application_id)` (trigger bodies) | none | never raises (R-2) |
 | `applications_need_email` (`before insert` trigger on `applications`) | none | `email_unconfirmed` |
 | `outbox_strip_token` (`before update` trigger on `outbox_events`) | none | |
-| `queue_reminders()`, the daily `emails-housekeeping` | none (cron) | |
+| `queue_reminders()`, the hourly `emails-housekeeping` (daily until R18) | none (cron) | |
 | `email_settings(region)` | none (internal) | `email_settings_invalid` |
 | `request_email_confirmation()` | authenticated, own profile | `no_email`, `already_confirmed`, `emails_off`, `rate_limited` |
 | `confirm_email(p_token text)` | authenticated | `invalid_link`, `link_expired`, `link_used` |
