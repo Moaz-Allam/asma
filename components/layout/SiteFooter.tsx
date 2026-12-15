@@ -1,12 +1,18 @@
+import { MailIcon, MessageCircleIcon, PhoneIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
 import { PaymentLogos } from '@/components/shared/PaymentLogos';
-import { SupportLink } from '@/components/shared/SupportLink';
+import { SocialIcon } from '@/components/shared/SocialIcon';
 import { COMPANY, socialLinks } from '@/lib/legal/company';
 import { Link } from '@/lib/i18n/navigation';
+import { supportHref } from '@/lib/region/support';
 
-const LINK = 'hover:text-link';
+const LINK = 'self-start hover:text-link';
+const CONTACT = 'inline-flex items-center gap-2.5 self-start hover:text-link';
+const ICON = 'size-4 shrink-0 text-text-primary';
 const HEADING = 'text-body-s font-semibold text-text-primary';
+const SOCIAL_BUTTON =
+  'flex size-10 items-center justify-center rounded-full border border-border bg-surface text-text-primary transition-colors hover:border-link hover:text-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link';
 
 /** The pages iyzico asks every merchant site for (D235), on every public page, the home page included. */
 const COMPANY_LINKS = [
@@ -23,13 +29,15 @@ const LEGAL_LINKS = [
 
 /**
  * The footer of every public page: the brand, the company and legal pages, how to reach us (email, phone, WhatsApp and
- * social pages, each only once it exists in `lib/legal/company.ts` or the region), then the copyright and iyzico's
- * logo band, in one full width block under a single top border. The language is chosen in the header menu.
+ * the social pages as icon buttons, each only once it exists in `lib/legal/company.ts` or the region), then the
+ * copyright and iyzico's logo band, in one full width block under a single top border. The language is chosen in the
+ * header menu.
  */
 export function SiteFooter({ whatsapp }: { whatsapp: string | null | undefined }) {
   const t = useTranslations('Footer');
   const brand = useTranslations('Payment.brand');
   const social = socialLinks();
+  const whatsappHref = supportHref(whatsapp);
 
   return (
     <footer className="mt-9 w-full border-t border-border bg-surface-secondary text-body-s text-text-secondary">
@@ -38,6 +46,24 @@ export function SiteFooter({ whatsapp }: { whatsapp: string | null | undefined }
           <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
             <p className="font-display text-subhead text-text-primary">{COMPANY.brand}</p>
             <p className="max-w-72">{t('tagline')}</p>
+            {social.length > 0 ? (
+              <ul aria-label={t('followUs')} className="flex flex-wrap gap-2.5 pt-2">
+                {social.map(({ network, href }) => (
+                  <li key={network}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t(`social.${network}`)}
+                      title={t(`social.${network}`)}
+                      className={SOCIAL_BUTTON}
+                    >
+                      <SocialIcon network={network} className="size-4.5" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
 
           <nav aria-label={t('company')} className="flex flex-col gap-3">
@@ -64,28 +90,24 @@ export function SiteFooter({ whatsapp }: { whatsapp: string | null | undefined }
           <div className="col-span-2 flex flex-col gap-3 lg:col-span-1">
             <h2 className={HEADING}>{t('contactTitle')}</h2>
             {COMPANY.email ? (
-              <a href={`mailto:${COMPANY.email}`} className={LINK} dir="ltr">
+              <a href={`mailto:${COMPANY.email}`} className={CONTACT}>
+                <MailIcon className={ICON} aria-hidden="true" />
                 <span className="sr-only">{t('email')}: </span>
-                {COMPANY.email}
+                <bdi dir="ltr">{COMPANY.email}</bdi>
               </a>
             ) : null}
             {COMPANY.phone ? (
-              <a href={`tel:${COMPANY.phone.replace(/\s+/g, '')}`} className={LINK} dir="ltr">
+              <a href={`tel:${COMPANY.phone.replace(/\s+/g, '')}`} className={CONTACT}>
+                <PhoneIcon className={ICON} aria-hidden="true" />
                 <span className="sr-only">{t('phone')}: </span>
-                {COMPANY.phone}
+                <bdi dir="ltr">{COMPANY.phone}</bdi>
               </a>
             ) : null}
-            <SupportLink whatsapp={whatsapp} label={t('whatsapp')} className={LINK} />
-            {social.length > 0 ? (
-              <ul aria-label={t('followUs')} className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
-                {social.map(({ network, href }) => (
-                  <li key={network}>
-                    <a href={href} target="_blank" rel="noopener noreferrer" className={LINK}>
-                      {t(`social.${network}`)}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+            {whatsappHref ? (
+              <a href={whatsappHref} target="_blank" rel="noreferrer" className={CONTACT}>
+                <MessageCircleIcon className={ICON} aria-hidden="true" />
+                {t('whatsapp')}
+              </a>
             ) : null}
           </div>
         </div>
