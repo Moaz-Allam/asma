@@ -109,6 +109,11 @@ const EnvSchema = z.object({
   // Auth is the only caller of siteverify, so the app holds none.
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
 
+  // ── Code channel (D235) ───────────────────────────────────────────────────
+  // `on`: sign in codes go by WhatsApp first, with SMS one tap away. Off (unset) until the WhatsApp sender
+  // is approved and attached to the Twilio Verify service in Supabase Auth (owner step); then set `on`.
+  OTP_WHATSAPP: z.enum(['on', 'off'], 'must be on or off, or unset').optional(),
+
   // ── The optional map (spec 0011-20b AC-10) ────────────────────────────────
   // Public by design and locked to our domains in MapTiler (S46). Optional everywhere: without it the map
   // button hides and the typed address fields work alone. Read only through lib/maps (lint).
