@@ -55,7 +55,7 @@ describe('sendCode picks the channel (D235)', () => {
       error: { name: 'AuthApiError', status: 500, message: 'Error sending' },
     });
     const result = await sendCode('+905551234567', 'token', 'whatsapp');
-    expect(result.ok).toBe(false);
+    expect(result).toMatchObject({ ok: false, error: 'send_failed' });
   });
 });
 

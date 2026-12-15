@@ -99,6 +99,8 @@ export function LoginForm({
   const sentAt = live?.sentAt ?? 0;
   const reset = resetInUrl || live?.reset === true;
   const firstChannel: CodeChannel = whatsapp ? 'whatsapp' : 'sms';
+  // A new code goes the way the last one did: someone who fell back to SMS stays on SMS (review 2026-12-15).
+  const lastChannel: CodeChannel = live?.channel ?? 'sms';
   // The number of a WhatsApp send that failed, so the phone step can offer the same number by SMS (D235).
   const [failedOnWhatsapp, setFailedOnWhatsapp] = useState<string | null>(null);
   const [signedOut, setSignedOut] = useState(!signOutFirst);
@@ -209,11 +211,13 @@ export function LoginForm({
 
   function changeNumber() {
     setError(null);
+    setFailedOnWhatsapp(null);
     setChosenStep('phone');
   }
 
   function backToCode() {
     setError(null);
+    setFailedOnWhatsapp(null);
     setChosenStep('code');
   }
 
@@ -266,7 +270,11 @@ export function LoginForm({
             dialCode={dialCode}
             error={error !== null}
             errorId="login-error"
-            onChange={() => setError(null)}
+            onChange={() => {
+              setError(null);
+              // An edited number is a new number: the SMS offer was for the one that failed.
+              setFailedOnWhatsapp(null);
+            }}
           />
           {errorNote}
           <Button type="submit" size="block" disabled={busy || !token || !signedOut}>
@@ -277,6 +285,7 @@ export function LoginForm({
               variant="link"
               size="text"
               className="self-start"
+              aria-describedby="login-error"
               disabled={busy || !token}
               onClick={() => void send(failedOnWhatsapp, 'sms')}
             >
@@ -324,29 +333,35 @@ export function LoginForm({
                 wait: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
               })}
             </p>
-          ) : (
+          ) : whatsapp && lastChannel === 'whatsapp' ? (
             <div className="flex flex-wrap items-center gap-x-5">
               <Button
                 variant="link"
                 size="text"
-                className="self-start"
                 disabled={busy || !token}
-                onClick={() => void send(phone)}
+                onClick={() => void send(phone, 'whatsapp')}
               >
                 {t('resend')}
               </Button>
-              {whatsapp ? (
-                <Button
-                  variant="link"
-                  size="text"
-                  className="self-start"
-                  disabled={busy || !token}
-                  onClick={() => void send(phone, 'sms')}
-                >
-                  {t('sendSms')}
-                </Button>
-              ) : null}
+              <Button
+                variant="link"
+                size="text"
+                disabled={busy || !token}
+                onClick={() => void send(phone, 'sms')}
+              >
+                {t('sendSms')}
+              </Button>
             </div>
+          ) : (
+            <Button
+              variant="link"
+              size="text"
+              className="self-start"
+              disabled={busy || !token}
+              onClick={() => void send(phone, lastChannel)}
+            >
+              {t('resend')}
+            </Button>
           )}
         </form>
       )}
