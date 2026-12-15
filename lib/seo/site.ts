@@ -22,9 +22,9 @@ export function indexable(): boolean {
   return Boolean(getEnv().APP_SITE_URL) && appEnv(process.env) === 'production';
 }
 
-/** A legal page stays out of search while it is a draft: the marker is the switch (D100). */
-export function legalPageIsFinal(page: 'terms' | 'privacy'): boolean {
-  return !en.Legal[`${page}Body`].includes('[draft] ');
+/** A legal page stays out of search while any of its text carries the draft marker (D100, D235). */
+export function legalPageIsFinal(page: keyof typeof en.Legal.pages): boolean {
+  return !JSON.stringify(en.Legal.pages[page]).includes('[draft]');
 }
 
 /** `hreflang` for one public path: the three locales, and `x-default` on the bare path (D19). */

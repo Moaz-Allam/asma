@@ -58,6 +58,12 @@ export function AgreementCheckbox({
                 {chunks}
               </Link>
             ),
+            // D235: the distance sales contract and its preliminary information, accepted before each payment.
+            sales: (chunks) => (
+              <Link href="/distance-sales" target="_blank" rel="noopener noreferrer" className={link}>
+                {chunks}
+              </Link>
+            ),
           })}
         </Label>
       </div>

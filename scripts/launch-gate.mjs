@@ -52,6 +52,16 @@ function main() {
     failed = true;
     console.error('launch:gate: public/landing/ still holds borrowed photos (BORROWED_PHOTOS = true, D109).');
   }
+  const company = readFileSync(join(process.cwd(), 'lib', 'legal', 'company.ts'), 'utf8');
+  const missing = ['tradeName', 'mersis', 'address', 'kep', 'phone'].filter((field) =>
+    new RegExp(`\\b${field}: null`).test(company),
+  );
+  if (missing.length > 0) {
+    failed = true;
+    console.error(
+      `launch:gate: lib/legal/company.ts still misses ${missing.join(', ')} (iyzico's contact section, D235).`,
+    );
+  }
   if (!process.env.APP_SITE_URL) {
     failed = true;
     console.error('launch:gate: APP_SITE_URL is empty, so production cannot be indexed.');

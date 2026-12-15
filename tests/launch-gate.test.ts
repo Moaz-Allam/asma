@@ -22,11 +22,19 @@ function gate(
     samples = false,
     photos = false,
     siteUrl = 'https://aldebyani.com',
-  }: { samples?: boolean; photos?: boolean; siteUrl?: string } = {},
+    company = 'complete',
+  }: { samples?: boolean; photos?: boolean; siteUrl?: string; company?: 'complete' | 'missing' } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), 'launch-gate-'));
   mkdirSync(join(root, 'messages'));
   mkdirSync(join(root, 'lib', 'landing'), { recursive: true });
+  mkdirSync(join(root, 'lib', 'legal'), { recursive: true });
+  writeFileSync(
+    join(root, 'lib', 'legal', 'company.ts'),
+    company === 'complete'
+      ? "tradeName: 'X A.Ş.',\nmersis: '0',\naddress: 'a',\nkep: 'k',\nphone: 'p',\n"
+      : "tradeName: null,\nmersis: null,\naddress: 'a',\nkep: 'k',\nphone: 'p',\n",
+  );
   for (const locale of ['ar', 'tr', 'en']) {
     writeFileSync(join(root, 'messages', `${locale}.json`), JSON.stringify(messages));
   }
@@ -82,6 +90,12 @@ describe('the launch gate', () => {
     expect(run.stderr).toContain('APP_SITE_URL');
   });
 
+  it('fails while the company details iyzico asks for are missing (D235)', () => {
+    const run = gate({ a: 'Merhaba' }, { company: 'missing' });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('tradeName, mersis');
+  });
+
   it('fails on the real catalogues today, which is why it is not in CI', () => {
     const run = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
     expect(run.status).toBe(1);
@@ -104,12 +118,10 @@ describe('the markers in the catalogues (D58, D100)', () => {
     }
   });
 
-  it.each(['Legal.termsBody', 'Legal.privacyBody', 'Onboarding.agreement', 'ProviderDocs.consent'])(
-    '%s starts with the [draft] marker in all three locales',
-    (key) => {
-      for (const catalogue of [ar, tr, en]) {
-        expect(new Map(flatten(catalogue)).get(key)).toMatch(/^\[draft\] /);
-      }
-    },
-  );
+  it('has no draft marker left in any locale (removed 2026-12-07)', () => {
+    for (const catalogue of [ar, tr, en]) {
+      const drafts = flatten(catalogue).filter(([, value]) => value.includes('[draft]'));
+      expect(drafts.map(([key]) => key)).toEqual([]);
+    }
+  });
 });
