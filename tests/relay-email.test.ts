@@ -44,7 +44,7 @@ const send = (template: string, over: Record<string, unknown> = {}) => ({
   },
 });
 
-type Row = { id: string; idempotency_key: string; claim_token: string; attempts: number };
+type Row = { id: string; idempotency_key: string; claim_token: string; attempts: number; region?: string };
 const row = (n: number): Row => ({
   id: `00000000-0000-4000-8000-00000000000${n}`,
   idempotency_key: `email:${n}:x:new_offer`,
@@ -197,15 +197,23 @@ describe('the email task (AC-8, R-12)', () => {
 
   it('alerts once per run when a sendable mail meets the off driver (R18)', async () => {
     mocks.raiseAlert.mockClear();
-    const { db, finishes } = scripted([[row(1), row(2)]], {
-      [row(1).id]: send('new_offer'),
-      [row(2).id]: send('chosen'),
-    });
+    const { db, finishes } = scripted(
+      [
+        [
+          { ...row(1), region: 'TR' },
+          { ...row(2), region: 'TR' },
+        ],
+      ],
+      {
+        [row(1).id]: send('new_offer'),
+        [row(2).id]: send('chosen'),
+      },
+    );
     const off: EmailDriver = { name: 'off', send: vi.fn(async () => ({ outcome: 'email_off' as const })) };
     await runEmail({ db, driver: off, worker: 'w', origin: 'o' });
     expect(finishes.map((f) => f.outcome)).toEqual(['email_off', 'email_off']);
     expect(mocks.raiseAlert).toHaveBeenCalledTimes(1);
-    expect(mocks.raiseAlert).toHaveBeenCalledWith('email_driver_off', { recordId: 'email' });
+    expect(mocks.raiseAlert).toHaveBeenCalledWith('email_driver_off', { recordId: 'email', region: 'TR' });
   });
 
   it('raises no alert when the database itself says email_off (the switch is off)', async () => {

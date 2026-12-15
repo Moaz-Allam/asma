@@ -8,7 +8,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(15);
+SELECT plan(14);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -29,10 +29,15 @@ INSERT INTO public.outbox_events (id, region, kind, idempotency_key, payload, st
   (pg_temp.u('03'), 'TR', 'email.send', 'email:46:fresh',
    jsonb_build_object('template', 'confirm_email', 'recipient_id', pg_temp.u('c1'), 'entity_id', pg_temp.u('e3'),
                       'send_until', now() + interval '1 hour', 'token', 'tok-46-fresh'), 'pending', NULL, NULL),
-  -- past send_until but claimed: its run (or its lease) ends it
+  -- past send_until but claimed under a live lease: its run ends it
   (pg_temp.u('04'), 'TR', 'email.send', 'email:46:claimed',
    jsonb_build_object('template', 'new_offer', 'recipient_id', pg_temp.u('c1'), 'entity_id', pg_temp.u('e4'),
                       'send_until', now() - interval '1 minute'), 'claimed', now(), 'worker-46'),
+  -- a confirmation past send_until, claimed by a run that died (lease out): ended, token dropped
+  (pg_temp.u('07'), 'TR', 'email.send', 'email:46:dead-claim',
+   jsonb_build_object('template', 'confirm_email', 'recipient_id', pg_temp.u('c1'), 'entity_id', pg_temp.u('e7'),
+                      'send_until', now() - interval '1 minute', 'token', 'tok-46-dead'), 'claimed',
+   now() - interval '3 minutes', 'worker-46'),
   -- a queue failure row has no send_until: kept
   (pg_temp.u('05'), 'TR', 'email.send', 'email:46:queue-failure',
    jsonb_build_object('audit_id', pg_temp.u('a5'), 'sqlstate', 'P0001'), 'pending', NULL, NULL);
@@ -50,7 +55,11 @@ SELECT is((SELECT payload ? 'token' FROM public.outbox_events WHERE id = pg_temp
   'R18: the ended confirmation drops its token');
 SELECT is((SELECT status FROM public.outbox_events WHERE id = pg_temp.u('03')), 'pending', 'R18: a mail inside send_until waits');
 SELECT is((SELECT payload ? 'token' FROM public.outbox_events WHERE id = pg_temp.u('03')), true, 'R18: and keeps its token');
-SELECT is((SELECT status FROM public.outbox_events WHERE id = pg_temp.u('04')), 'claimed', 'R18: a claimed mail is left to its run');
+SELECT is((SELECT status FROM public.outbox_events WHERE id = pg_temp.u('04')), 'claimed', 'R18: a mail under a live claim is left to its run');
+SELECT results_eq(
+  $$ SELECT status, last_error, payload ? 'token' FROM public.outbox_events WHERE id = pg_temp.u('07') $$,
+  $$ VALUES ('done'::text, 'stale'::text, false) $$,
+  'R18: a mail whose claim ran out ends stale and drops its token');
 SELECT is((SELECT status FROM public.outbox_events WHERE id = pg_temp.u('05')), 'pending', 'R18: a row without send_until is left alone');
 SELECT is((SELECT status FROM public.outbox_events WHERE id = pg_temp.u('06')), 'pending', 'R18: a payment row is never touched');
 SELECT results_eq(
@@ -66,18 +75,21 @@ VALUES (pg_temp.u('c1'), 'authenticated', 'authenticated', '905559460001', now()
 
 SELECT is((SELECT convalidated FROM pg_constraint WHERE conname = 'profiles_email_plain' AND conrelid = 'public.profiles'::regclass),
   true, 'R18: the address check is validated');
-SELECT throws_ok(
-  $$ INSERT INTO public.profiles (id, role, region, phone, full_name, locale, email)
-     VALUES (pg_temp.u('c1'), 'customer', 'TR', '+905559460001', 'Kırk Altı', 'tr', 'a<b>@example.com') $$,
-  '23514', 'new row for relation "profiles" violates check constraint "profiles_email_plain"', 'R18: angle brackets are refused');
-SELECT throws_ok(
-  $$ INSERT INTO public.profiles (id, role, region, phone, full_name, locale, email)
-     VALUES (pg_temp.u('c1'), 'customer', 'TR', '+905559460001', 'Kırk Altı', 'tr', 'a,b;c@example.com') $$,
-  '23514', 'new row for relation "profiles" violates check constraint "profiles_email_plain"', 'R18: commas and semicolons are refused');
-SELECT throws_ok(
-  $$ INSERT INTO public.profiles (id, role, region, phone, full_name, locale, email)
-     VALUES (pg_temp.u('c1'), 'customer', 'TR', '+905559460001', 'Kırk Altı', 'tr', E'a"b\\c[d]@example.com') $$,
-  '23514', 'new row for relation "profiles" violates check constraint "profiles_email_plain"', 'R18: quotes, backslash and square brackets are refused');
+-- One insert per refused character (the same eleven as NOT_PLAIN in lib/account/profile.ts and its unit test).
+CREATE FUNCTION pg_temp.refused(p_char text) RETURNS text LANGUAGE plpgsql AS $$
+BEGIN
+  INSERT INTO public.profiles (id, role, region, phone, full_name, locale, email)
+  VALUES (pg_temp.u('c1'), 'customer', 'TR', '+905559460001', 'Kırk Altı', 'tr', 'a' || p_char || 'b@example.com');
+  RETURN 'kept';
+EXCEPTION WHEN check_violation THEN
+  GET STACKED DIAGNOSTICS p_char = CONSTRAINT_NAME;
+  RETURN p_char;
+END;
+$$;
+SELECT results_eq(
+  $$ SELECT c, pg_temp.refused(c) FROM unnest(ARRAY['<', '>', '"', '''', ',', ';', '(', ')', '[', ']', E'\\']) AS c $$,
+  $$ SELECT c, 'profiles_email_plain'::text FROM unnest(ARRAY['<', '>', '"', '''', ',', ';', '(', ')', '[', ']', E'\\']) AS c $$,
+  'R18: each of the eleven characters is refused by profiles_email_plain');
 SELECT lives_ok(
   $$ INSERT INTO public.profiles (id, role, region, phone, full_name, locale, email)
      VALUES (pg_temp.u('c1'), 'customer', 'TR', '+905559460001', 'Kırk Altı', 'tr', 'kirk.alti+46@example.com') $$,

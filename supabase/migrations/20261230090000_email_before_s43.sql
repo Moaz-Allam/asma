@@ -3,11 +3,13 @@
 --
 -- 1. emails_housekeeping also ends every pending `email.send` row whose `send_until` has passed, as `done` with
 --    `stale`, so a confirmation token never waits in a pending row when the relay is not kicked (item 3).
---    outbox_strip_token drops the token on that update. The job runs hourly instead of daily.
+--    A claimed row whose 2 minute lease ran out (a run that died and was never kicked again) ends the same way; a late
+--    finish_email then finds it no longer claimed and answers stale. outbox_strip_token drops the token on that
+--    update. The job runs hourly instead of daily.
 -- 2. profiles.email refuses the characters Resend refuses in an address: angle brackets, quotes, commas,
---    semicolons, parentheses, square brackets and backslash (item 4). Added NOT VALID, then validated only when
---    no existing row breaks it, so the push never fails on a row already stored; a row that does keeps being
---    refused by Resend, and that refusal alerts as before.
+--    semicolons, parentheses, square brackets and backslash (item 4). Added validated: a NOT VALID check would still
+--    refuse every later update of a row that breaks it, freezing that profile. A read only count on the cloud
+--    (2026-12-15) found no such row; if one appears before the push, the push fails and nothing changes.
 --
 -- The third R18 item, an alert when emails_enabled is on but the driver is `off`, lives in lib/relay/email.ts.
 
@@ -27,11 +29,12 @@ declare
   v_deleted  integer;
 begin
   -- A mail past its send_until never makes sense again (email_context answers `stale`), so it ends here without a
-  -- send. Only pending rows: a claimed row belongs to a run, and its lease ends it.
+  -- send: a pending row, or a claimed row whose lease (claim_email_outbox's 2 minutes) ran out. A live claim belongs
+  -- to its run.
   update public.outbox_events o
      set status = 'done', done_at = now(), next_attempt_at = null, last_error = 'stale'
    where o.kind = 'email.send'
-     and o.status = 'pending'
+     and (o.status = 'pending' or (o.status = 'claimed' and o.claimed_at < now() - interval '2 minutes'))
      and o.payload ? 'send_until'
      and (o.payload ->> 'send_until')::timestamptz <= now();
   get diagnostics v_stale = row_count;
@@ -55,16 +58,6 @@ select cron.schedule('emails-housekeeping', '17 * * * *', $$select public.emails
 -- ═══════════════════════════════════════════════════════════════════════════
 
 alter table public.profiles
-  add constraint profiles_email_plain check (email is null or email !~ '[<>"'',;()\[\]\\]') not valid;
-
-do $$
-begin
-  if not exists (select 1 from public.profiles p where p.email ~ '[<>"'',;()\[\]\\]') then
-    alter table public.profiles validate constraint profiles_email_plain;
-  else
-    raise notice 'profiles_email_plain left not valid: a stored address breaks it';
-  end if;
-end;
-$$;
+  add constraint profiles_email_plain check (email is null or email !~ '[<>"'',;()\[\]\\]');
 
 -- email_confirmations copies the address from the profile, so it can hold only what the profile allowed.

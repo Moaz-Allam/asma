@@ -22,16 +22,18 @@ describe('the contact email', () => {
     expect(ContactEmailSchema.parse(null)).toBeNull();
   });
 
-  it.each([
-    'not an email',
-    'a@b',
-    '@example.com',
-    `${'a'.repeat(250)}@example.com`,
-    7,
-    // R18: what Resend refuses, as profiles_email_plain does
-    "o'brien@example.com",
-  ])('refuses %j', (value) => {
-    expect(ContactEmailSchema.safeParse(value).success).toBe(false);
+  it.each(['not an email', 'a@b', '@example.com', `${'a'.repeat(250)}@example.com`, 7])(
+    'refuses %j',
+    (value) => {
+      expect(ContactEmailSchema.safeParse(value).success).toBe(false);
+    },
+  );
+});
+
+describe('the characters Resend refuses (R18)', () => {
+  // The same eleven as profiles_email_plain (migration 20261230090000) and pgTAP 46.
+  it.each(['<', '>', '"', "'", ',', ';', '(', ')', '[', ']', '\\'])('refuses %s', (char) => {
+    expect(ContactEmailSchema.safeParse(`a${char}b@example.com`).success).toBe(false);
   });
 });
 

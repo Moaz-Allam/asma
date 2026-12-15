@@ -75,7 +75,10 @@ migration, a trigger on the money paths, and the relay.**
   whichever path ends it (07's `claim_outbox` fails an expired lease without `finish_outbox`). `confirm_email` needs a
   signed in caller who owns the confirmation (no public route, rule 11 stands); a signed out visitor signs in through
   01's `next` and comes back. Ended confirmations are deleted 30 days after they end by a daily job,
-  `emails-housekeeping`.
+  `emails-housekeeping`. *Amended 2026-12-15 (R18):* the job runs hourly and also ends, as `done` with `stale`,
+  every `email.send` row past its `send_until` that is pending or whose claim ran out, so a token never waits in a
+  row; `profiles_email_plain` refuses the characters Resend refuses (`< > " ' , ; ( ) [ ] \`); the relay raises
+  `email_driver_off` when a sendable mail meets the `off` driver, so S43 sets the driver before the switch.
 - **R-10, the apply gate** (the umbrella's "a provider needs a confirmed email to apply"; 05 did not build it; X-16). A
   `before insert` trigger on `applications` refuses `email_unconfirmed` when the region's `apply_needs_email` is on and
   the provider has no confirmed email. `apply_needs_email` is `false` in both regions and in the local seed, so the
