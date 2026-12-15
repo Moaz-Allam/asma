@@ -124,15 +124,27 @@ Sources: docs.iyzico.com/en pages `hmacsha256-auth`, `cf-initialize`, `cf-retrie
   `iyziEventTime, iyziPaymentId`. Signature: `hex(HMAC-SHA256(secretKey, secretKey + iyziEventType + iyziPaymentId +
   token + paymentConversationId + status))`. First call 10 to 15 s after the payment, retries every 15 min, 3 tries.
 - **Refund and cancel.** `POST /payment/refund` with `paymentTransactionId` and `price` (partial and repeated refunds up
-  to the item's `paidPrice`, within 365 days); `POST /v2/payment/refund` by `paymentId` (single item only). Cancel
+  to the item's `paidPrice`; a 365 day window is stated once, unverified); `POST /v2/payment/refund` by `paymentId` (single item only). Cancel
   `POST /payment/cancel` by `paymentId`, same day, full amount only.
 - **Idempotency.** iyzico has **no idempotency key**; its requests are not idempotent. `conversationId` and `basketId`
   only match a request to its answer. So the relay must derive `conversationId` from our attempt or refund id, and
   before any retry, look the payment up (retrieve by token) instead of sending the refund again (rule 6).
 - **Sandbox cards.** Success `5890040000000016`, `5400360000000003`; failures `4111111111111129` (funds),
-  `4121111111111119` (fraud), `5406670000000009` (paid, but no cancel or refund). Sandbox 3DS code `123456`.
+  `4121111111111119` (fraud), `5406670000000009` (paid, but no cancel or refund). The sandbox 3DS code is given as `123456` (unverified: confirm in the sandbox before any fixture uses it).
 - **Branding.** The hosted form cannot be styled. iyzico requires the "iyzico ile Öde" band with the card brands on
   the merchant site: the official files are in `public/payments/` (`lib/payments/logos.ts`).
+- **Merchant site rules** (iyzico help centre, iyzico.com/destek/yardim-merkezi, read 2026-12-15). Required on the
+  site before the application: a privacy policy, a distance sales contract (mesafeli satış sözleşmesi), delivery and
+  return terms (for a service, the service's own terms are enough), an about page, and an İletişim section reachable
+  from the home page with the trade name, MERSİS number, head office address, KEP address, email and phone (a sole
+  trader: name, tax number, address). SSL on the payment page. Products and prices live on the site. The "iyzico ile
+  Öde" mark with Visa and Mastercard (done, D234; placement rules are not published). Documents: signature
+  circular, tax plate, partners' IDs, a bank proof for the IBAN (the account holder must match the tax plate); a
+  company is required for virtual POS. Consultancy business models are refused. A marketplace or platform must first
+  describe its model to iyzico through "Bize Ulaşın": ours takes only its own fees (the platform is the merchant
+  of record, `paymentGroup` `PRODUCT`, no sub-merchants), so say exactly that. Go live: apply through the account
+  manager, then a 1 TRY live payment with a real card and a same day cancel. Not found on any official page: a pre
+  information form, a separate KVKK notice, VAT display rules, agreement checkboxes (we have the agreement tick, D92).
 - **Open with the owner before 08b:** `buyer.identityNumber` is required (a Turkish ID number is personal data we do
   not collect), plus `gsmNumber`, `email` and a billing address: what to send is a KYC and privacy decision, not a
   coding one.

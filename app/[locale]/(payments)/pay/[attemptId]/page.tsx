@@ -23,9 +23,11 @@ export default async function Page({ params }: Props) {
   if (!page) notFound();
   const region = isRegion(user.region) ? REGION_CONFIG[user.region] : null;
   const iyzico = region?.psp === 'iyzico';
+  // The handoff speaks of a card page still to come, so it shows only while the attempt is open (review 2026-12-15).
+  const open = page.status.status === 'queued' || page.status.status === 'ready';
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
-      {iyzico && region ? (
+      {iyzico && region && open ? (
         <PaymentHandoff kind={page.status.fee_kind} amount={page.status.amount} currency={region.currency} />
       ) : null}
       <CheckoutWaiter

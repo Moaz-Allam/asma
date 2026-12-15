@@ -40,14 +40,14 @@ export function PaymentHandoff({
           className="size-14 shrink-0 rounded-full"
           priority
         />
-        <span aria-hidden className="h-px flex-1 border-t-2 border-dashed border-border" />
+        <span aria-hidden className="h-0 flex-1 border-t-2 border-dashed border-border" />
         <span
           aria-hidden
           className="flex size-10 shrink-0 items-center justify-center rounded-full bg-success-light text-success"
         >
           <LockKeyhole className="size-5" />
         </span>
-        <span aria-hidden className="h-px flex-1 border-t-2 border-dashed border-border" />
+        <span aria-hidden className="h-0 flex-1 border-t-2 border-dashed border-border" />
         {/* iyzico's own checkout mark from its logo pack, unchanged (Turkish in `tr`, English otherwise). */}
         <Image
           src={mark.src}

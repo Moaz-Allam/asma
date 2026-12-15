@@ -1,7 +1,7 @@
 # Handover, 2026-12-15: iyzico pay page design, and the `[draft]` label removal
 
 For the next Claude Code session in `D:\work\web\asma`. Read this, then `AGENTS.md`. Do not reread the context docs;
-the map below is what you need. Nothing in this handover is committed or pushed yet.
+the map below is what you need. Part A was committed on 2026-12-15 (`94a6139` plus the review fixes) and goes out as its own PR; part B is still in `stash@{0}`.
 
 ## Owner rules in force (memory)
 
