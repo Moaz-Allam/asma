@@ -3,7 +3,14 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { COMPANY, COMPANY_FIELDS, missingCompanyFields } from '@/lib/legal/company';
+import {
+  COMPANY,
+  COMPANY_FIELDS,
+  missingCompanyFields,
+  SOCIAL,
+  SOCIAL_NETWORKS,
+  socialLinks,
+} from '@/lib/legal/company';
 import ar from '@/messages/ar.json';
 import en from '@/messages/en.json';
 import tr from '@/messages/tr.json';
@@ -104,5 +111,31 @@ describe('legal pages (D235)', () => {
     expect(missingCompanyFields({ ...COMPANY, tradeName: '  ', mersis: null })).toEqual(
       expect.arrayContaining(['tradeName', 'mersis']),
     );
+  });
+
+  it('shows only full https social pages, in order, and names each network in every locale', () => {
+    expect(socialLinks()).toEqual([]);
+    expect(
+      socialLinks({
+        ...SOCIAL,
+        instagram: ' https://instagram.com/aldebyani ',
+        facebook: 'http://facebook.com/x',
+        x: 'javascript:alert(1)',
+        linkedin: 'https://linkedin.com/company/x',
+      }),
+    ).toEqual([
+      { network: 'instagram', href: 'https://instagram.com/aldebyani' },
+      { network: 'linkedin', href: 'https://linkedin.com/company/x' },
+    ]);
+    for (const catalogue of Object.values(CATALOGUES)) {
+      for (const network of SOCIAL_NETWORKS) expect(catalogue.Footer.social[network]).toBeTruthy();
+    }
+  });
+
+  it('keeps the language switcher out of the footer; it lives in the header menu', () => {
+    const footer = readFileSync(join(process.cwd(), 'components', 'layout', 'SiteFooter.tsx'), 'utf8');
+    expect(footer).not.toContain('LocaleSwitcher');
+    const menu = readFileSync(join(process.cwd(), 'components', 'layout', 'PublicMenu.tsx'), 'utf8');
+    expect(menu).toContain('<LocaleSwitcher');
   });
 });

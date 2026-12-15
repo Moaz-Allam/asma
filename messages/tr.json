@@ -723,7 +723,22 @@
     "about": "Hakkımızda",
     "contact": "İletişim",
     "distanceSales": "Mesafeli satış sözleşmesi",
-    "refunds": "Teslimat, iptal ve iade"
+    "refunds": "Teslimat, iptal ve iade",
+    "tagline": "Seçtiğiniz hizmet verenlerden, sabit fiyatla ev hizmetleri.",
+    "company": "Şirket",
+    "legal": "Yasal",
+    "contactTitle": "Bize ulaşın",
+    "followUs": "Bizi takip edin",
+    "email": "E-posta",
+    "phone": "Telefon",
+    "social": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "x": "X",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "linkedin": "LinkedIn"
+    }
   },
   "Seo": {
     "title": "Aldebyani Home Care | Sabit fiyatla ev temizliği",

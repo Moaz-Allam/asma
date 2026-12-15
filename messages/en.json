@@ -723,7 +723,22 @@
     "about": "About us",
     "contact": "Contact",
     "distanceSales": "Distance sales contract",
-    "refunds": "Delivery, cancellation and refunds"
+    "refunds": "Delivery, cancellation and refunds",
+    "tagline": "Home services at a fixed price, from providers you choose.",
+    "company": "Company",
+    "legal": "Legal",
+    "contactTitle": "Contact us",
+    "followUs": "Follow us",
+    "email": "Email",
+    "phone": "Phone",
+    "social": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "x": "X",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "linkedin": "LinkedIn"
+    }
   },
   "Seo": {
     "title": "Aldebyani Home Care | Home cleaning at a fixed price",

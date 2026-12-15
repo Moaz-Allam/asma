@@ -49,3 +49,29 @@ export function missingCompanyFields(
 ): CompanyField[] {
   return REQUIRED_COMPANY_FIELDS.filter((field) => !company[field]?.trim());
 }
+
+export const SOCIAL_NETWORKS = ['instagram', 'facebook', 'x', 'tiktok', 'youtube', 'linkedin'] as const;
+export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
+
+/**
+ * The company's social media pages, shown in the footer of every public page. From the owner (client) only: paste
+ * the full `https://` address of each page; a `null` is left off the footer.
+ */
+export const SOCIAL: Readonly<Record<SocialNetwork, string | null>> = {
+  instagram: null,
+  facebook: null,
+  x: null,
+  tiktok: null,
+  youtube: null,
+  linkedin: null,
+};
+
+/** The social pages to show, in order: only full `https://` addresses. */
+export function socialLinks(
+  social: Readonly<Record<SocialNetwork, string | null>> = SOCIAL,
+): Array<{ network: SocialNetwork; href: string }> {
+  return SOCIAL_NETWORKS.flatMap((network) => {
+    const href = social[network]?.trim();
+    return href && href.startsWith('https://') ? [{ network, href }] : [];
+  });
+}

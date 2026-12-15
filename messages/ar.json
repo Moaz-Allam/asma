@@ -723,7 +723,22 @@
     "about": "من نحن",
     "contact": "اتصل بنا",
     "distanceSales": "عقد البيع عن بعد",
-    "refunds": "التسليم والإلغاء والاسترداد"
+    "refunds": "التسليم والإلغاء والاسترداد",
+    "tagline": "خدمات منزلية بسعر ثابت، من مزودين تختارهم أنت.",
+    "company": "الشركة",
+    "legal": "السياسات",
+    "contactTitle": "تواصل معنا",
+    "followUs": "تابعنا",
+    "email": "البريد الإلكتروني",
+    "phone": "الهاتف",
+    "social": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "x": "X",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "linkedin": "LinkedIn"
+    }
   },
   "Seo": {
     "title": "Aldebyani Home Care | تنظيف منازل بسعر ثابت",
