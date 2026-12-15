@@ -1578,7 +1578,15 @@
       "toJobs": "Back to My jobs"
     },
     "toJobs": "Back to My jobs",
-    "successBodyFee": "Your fee is paid. The customer's contact details are on My jobs."
+    "successBodyFee": "Your fee is paid. The customer's contact details are on My jobs.",
+    "brand": {
+      "handoff": "From Aldebyani to iyzico, over a secure connection",
+      "logosAlt": "iyzico ile Öde, Mastercard, Visa, American Express and troy",
+      "cashNoteCustomer": "The rest of the price goes to the provider in cash, after the service.",
+      "cashNoteProvider": "The customer pays you the job price in cash, after the service.",
+      "secureTitle": "Secure payment with iyzico",
+      "secureBody": "You enter your card on iyzico’s secure page. We never see or keep your card details."
+    }
   },
   "Contacts": {
     "titleProvider": "Your provider",

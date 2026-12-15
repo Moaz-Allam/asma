@@ -94,6 +94,49 @@ The gateway only takes the platform's own two fees. The job price is cash, outsi
 - Refunds go through the API, from the relay. The card fee on a refunded payment is not recovered (D13).
 - Still to confirm: the tracker's PSP table (S1, S2), including whether the existing account allows standard checkout and which iyzico agreements users must accept.
 
+#### iyzico Checkout Form facts from the docs (read 2026-12-15, for 08b; confirm each in the sandbox, B3)
+
+Sources: docs.iyzico.com/en pages `hmacsha256-auth`, `cf-initialize`, `cf-retrieve`, `response-signature-validation`,
+`webhook`, `refund-and-cancel`, `idempotency`, `test-cards`, `sandbox`, `iyzico-logo-pack`. No SDK: plain HTTPS from `lib/psp`.
+
+- **Hosts.** Sandbox `https://sandbox-api.iyzipay.com` (panel `sandbox-merchant.iyzipay.com`); live `https://api.iyzipay.com`.
+- **Auth (IYZWSv2).** `signature = hex(HMAC-SHA256(secretKey, randomKey + uriPath + body))`, where `uriPath` is the path
+  only (for example `/payment/iyzipos/checkoutform/initialize/auth/ecom`) and `body` the exact JSON sent. Header:
+  `Authorization: IYZWSv2 ` + `base64("apiKey:" + apiKey + "&randomKey:" + randomKey + "&signature:" + signature)`,
+  plus `x-iyzi-rnd: <randomKey>` and `Content-Type: application/json`.
+- **Initialize.** `POST /payment/iyzipos/checkoutform/initialize/auth/ecom`. Required: `price`, `paidPrice`, `currency`
+  (`TRY`), `callbackUrl` (HTTPS), `buyer`, `billingAddress`, `basketItems`. Optional: `locale` (`tr` or `en` only:
+  Arabic maps to `en`), `conversationId` (echoed back), `basketId`, `paymentGroup`, `enabledInstallments`.
+  `buyer` requires `id, name, surname, identityNumber, email, gsmNumber, registrationAddress, city, country`.
+  `basketItems[]` require `id, price, name, category1, itemType`; our fees are `VIRTUAL`, so no `shippingAddress`.
+  Amounts are decimal strings ("10.5"): convert from minor units once, in `lib/psp`. The docs do not say in prose that
+  item prices must sum to `price` (check in the sandbox). Answer: `token`, `paymentPageUrl` (the hosted page we
+  redirect to), `checkoutFormContent` (the embed, declined), `signature` over `conversationId:token`. No token expiry
+  is documented.
+- **Result.** iyzico POSTs `token` to `callbackUrl`; then `POST /payment/iyzipos/checkoutform/auth/ecom/detail` with
+  `token` returns `paymentStatus`, `paymentId`, `fraudStatus` (act only on `1`), `paidPrice`, `price`, `currency`,
+  `basketId`, `conversationId`, `itemTransactions[].paymentTransactionId`, `signature`. Verify:
+  `hex(HMAC-SHA256(secretKey, [paymentStatus, paymentId, currency, basketId, conversationId, paidPrice, price, token].join(':')))`,
+  with trailing decimal zeros stripped first ("50.00" → "50", "10.50" → "10.5").
+- **Webhook.** Optional; set in the merchant panel (Settings → Merchant Settings → Merchant Notifications, HTTPS).
+  Header `X-IYZ-SIGNATURE-V3` must be switched on by iyzico (mail `entegrasyon@iyzico.com`). Hosted page payload:
+  `paymentConversationId, merchantId, token, status, iyziReferenceCode, iyziEventType` (`CHECKOUT_FORM_AUTH`),
+  `iyziEventTime, iyziPaymentId`. Signature: `hex(HMAC-SHA256(secretKey, secretKey + iyziEventType + iyziPaymentId +
+  token + paymentConversationId + status))`. First call 10 to 15 s after the payment, retries every 15 min, 3 tries.
+- **Refund and cancel.** `POST /payment/refund` with `paymentTransactionId` and `price` (partial and repeated refunds up
+  to the item's `paidPrice`, within 365 days); `POST /v2/payment/refund` by `paymentId` (single item only). Cancel
+  `POST /payment/cancel` by `paymentId`, same day, full amount only.
+- **Idempotency.** iyzico has **no idempotency key**; its requests are not idempotent. `conversationId` and `basketId`
+  only match a request to its answer. So the relay must derive `conversationId` from our attempt or refund id, and
+  before any retry, look the payment up (retrieve by token) instead of sending the refund again (rule 6).
+- **Sandbox cards.** Success `5890040000000016`, `5400360000000003`; failures `4111111111111129` (funds),
+  `4121111111111119` (fraud), `5406670000000009` (paid, but no cancel or refund). Sandbox 3DS code `123456`.
+- **Branding.** The hosted form cannot be styled. iyzico requires the "iyzico ile Öde" band with the card brands on
+  the merchant site: the official files are in `public/payments/` (`lib/payments/logos.ts`).
+- **Open with the owner before 08b:** `buyer.identityNumber` is required (a Turkish ID number is personal data we do
+  not collect), plus `gsmNumber`, `email` and a billing address: what to send is a KYC and privacy decision, not a
+  coding one.
+
 ### PayTabs (Saudi Arabia)
 
 > **Deferred with the KSA launch (D22, 2026-10-17).** PayTabs was the earlier assumption for KSA; the

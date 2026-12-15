@@ -1578,7 +1578,15 @@
       "toJobs": "العودة إلى أعمالي"
     },
     "toJobs": "العودة إلى أعمالي",
-    "successBodyFee": "دُفعت رسومك. بيانات تواصل العميل في أعمالي."
+    "successBodyFee": "دُفعت رسومك. بيانات تواصل العميل في أعمالي.",
+    "brand": {
+      "handoff": "من Aldebyani إلى iyzico عبر اتصال آمن",
+      "logosAlt": "iyzico ile Öde وMastercard وVisa وAmerican Express وtroy",
+      "cashNoteCustomer": "باقي السعر تدفعه للمزوّد نقدًا بعد الخدمة.",
+      "cashNoteProvider": "يدفع لك العميل سعر العمل نقدًا بعد الخدمة.",
+      "secureTitle": "دفع آمن عبر iyzico",
+      "secureBody": "تُدخل بطاقتك في صفحة iyzico الآمنة. نحن لا نرى بيانات بطاقتك ولا نحفظها أبدًا."
+    }
   },
   "Contacts": {
     "titleProvider": "مزوّد الخدمة",

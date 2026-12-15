@@ -1578,7 +1578,15 @@
       "toJobs": "İşlerime dön"
     },
     "toJobs": "İşlerime dön",
-    "successBodyFee": "Ücretiniz ödendi. Müşterinin iletişim bilgileri İşlerim sayfasında."
+    "successBodyFee": "Ücretiniz ödendi. Müşterinin iletişim bilgileri İşlerim sayfasında.",
+    "brand": {
+      "handoff": "Aldebyani’den iyzico’ya, güvenli bağlantıyla",
+      "logosAlt": "iyzico ile Öde, Mastercard, Visa, American Express ve troy",
+      "cashNoteCustomer": "Ücretin kalanını hizmetten sonra hizmet verene nakit olarak ödersiniz.",
+      "cashNoteProvider": "Müşteri hizmet bedelini hizmetten sonra size nakit olarak öder.",
+      "secureTitle": "iyzico ile güvenli ödeme",
+      "secureBody": "Kart bilgilerinizi iyzico’nun güvenli sayfasına girersiniz. Kart bilgilerinizi biz hiçbir zaman görmez ve saklamayız."
+    }
   },
   "Contacts": {
     "titleProvider": "Hizmet vereniniz",

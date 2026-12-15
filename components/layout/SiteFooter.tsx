@@ -1,6 +1,7 @@
 import { useTranslations } from 'next-intl';
 
 import { LocaleSwitcher } from '@/components/layout/LocaleSwitcher';
+import { PaymentLogos } from '@/components/shared/PaymentLogos';
 import { SupportLink } from '@/components/shared/SupportLink';
 import { Link } from '@/lib/i18n/navigation';
 
@@ -25,7 +26,9 @@ export function SiteFooter({ whatsapp }: { whatsapp: string | null | undefined }
         </Link>
         <SupportLink whatsapp={whatsapp} label={t('support')} className={LINK} />
       </nav>
-      <div className="ms-auto">
+      <div className="ms-auto flex flex-wrap items-center gap-x-6.5 gap-y-3">
+        {/* iyzico asks every merchant site to show its logo band (docs.iyzico.com, iyzico logo paketi). */}
+        <PaymentLogos size="sm" />
         <LocaleSwitcher />
       </div>
     </footer>
