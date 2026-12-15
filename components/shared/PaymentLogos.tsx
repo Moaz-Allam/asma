@@ -19,7 +19,7 @@ export function PaymentLogos({ size = 'md', className }: { size?: 'sm' | 'md'; c
       height={PAYMENT_LOGO_BAND.height}
       unoptimized
       // Width led, so a narrow column shrinks the band without changing its proportions.
-      className={cn('h-auto w-full', size === 'sm' ? 'max-w-67' : 'max-w-80 lg:max-w-94', className)}
+      className={cn('h-auto w-full', size === 'sm' ? 'max-w-80' : 'max-w-80 lg:max-w-94', className)}
     />
   );
 }
