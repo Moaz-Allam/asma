@@ -7,7 +7,6 @@ import {
   COMPANY,
   COMPANY_FIELDS,
   missingCompanyFields,
-  SOCIAL,
   SOCIAL_NETWORKS,
   socialLinks,
 } from '@/lib/legal/company';
@@ -20,6 +19,10 @@ import tr from '@/messages/tr.json';
 const PAGES = ['about', 'contact', 'terms', 'privacy', 'distanceSales', 'refunds'] as const;
 const ROUTES = ['about', 'contact', 'terms', 'privacy', 'distance-sales', 'refunds'];
 const CATALOGUES = { ar, en, tr };
+const NO_SOCIAL = Object.fromEntries(SOCIAL_NETWORKS.map((network) => [network, null])) as Record<
+  (typeof SOCIAL_NETWORKS)[number],
+  string | null
+>;
 
 type Section = Record<string, string>;
 
@@ -114,10 +117,11 @@ describe('legal pages (D235)', () => {
   });
 
   it('shows only full https social pages, in order, and names each network in every locale', () => {
-    expect(socialLinks()).toEqual([]);
+    for (const { href } of socialLinks())
+      expect(href).toMatch(/^https:\/\/www\.(instagram|facebook|tiktok)\.com\//);
     expect(
       socialLinks({
-        ...SOCIAL,
+        ...NO_SOCIAL,
         instagram: ' https://instagram.com/aldebyani ',
         facebook: 'http://facebook.com/x',
         x: 'javascript:alert(1)',

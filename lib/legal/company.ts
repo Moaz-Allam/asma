@@ -18,7 +18,7 @@ export const COMPANY: Readonly<Record<CompanyField, string | null>> = {
   address: null,
   kep: null,
   email: 'info@aldebyanigroup.com',
-  phone: null,
+  phone: '+90 505 061 15 68',
 };
 
 /** The order the details are shown in. */
@@ -58,10 +58,10 @@ export type SocialNetwork = (typeof SOCIAL_NETWORKS)[number];
  * the full `https://` address of each page; a `null` is left off the footer.
  */
 export const SOCIAL: Readonly<Record<SocialNetwork, string | null>> = {
-  instagram: null,
-  facebook: null,
+  instagram: 'https://www.instagram.com/aldebyani_home_care/',
+  facebook: 'https://www.facebook.com/p/Aldebyani-Group-61563248109061/',
   x: null,
-  tiktok: null,
+  tiktok: 'https://www.tiktok.com/@aldebyani_home_care',
   youtube: null,
   linkedin: null,
 };

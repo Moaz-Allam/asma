@@ -75,7 +75,7 @@ export function SiteFooter({ whatsapp }: { whatsapp: string | null | undefined }
                 {COMPANY.phone}
               </a>
             ) : null}
-            <SupportLink whatsapp={whatsapp} label={t('support')} className={LINK} />
+            <SupportLink whatsapp={whatsapp} label={t('whatsapp')} className={LINK} />
             {social.length > 0 ? (
               <ul aria-label={t('followUs')} className="flex flex-wrap gap-x-4 gap-y-2 pt-1">
                 {social.map(({ network, href }) => (
