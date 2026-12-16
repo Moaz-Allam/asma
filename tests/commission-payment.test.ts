@@ -58,6 +58,9 @@ const STATUS = {
   amount: 10000,
   deadline: '2026-11-20T10:00:00+00:00',
   application_id: null,
+  // Spec 0011-08b (D234).
+  currency: 'TRY',
+  region: 'TR',
 };
 const RECEIPT = {
   receipt_number: FEE,

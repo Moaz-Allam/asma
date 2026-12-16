@@ -150,60 +150,77 @@ Supabase Auth calls Twilio itself. The app never holds a Twilio key.
 ## 7. iyzico, the card payments (S1, S2, S37; position 08b)
 
 The platform takes only its two fees by card: the customer's commission and the provider's fee. The job price is
-cash, outside iyzico (D87). The standard hosted checkout is enough; no marketplace or sub merchant product is
-needed (D93).
+cash, outside iyzico (D87). The standard hosted checkout (Checkout Form, Ödeme Formu) is enough; no marketplace or
+sub merchant product is needed (D93). The driver is built (spec 0011-08b): it refuses every call until the keys
+below exist, and every iyzico fact in it was read from iyzico's docs and is checked in the sandbox here (B3).
 
 ### 7a. Sandbox first (S1)
 
-1. Create a sandbox merchant account at iyzico's sandbox panel. Copy the sandbox **API key** and **secret key** into
-   your local env file as `IYZICO_API_KEY` and `IYZICO_SECRET_KEY`, with
-   `IYZICO_BASE_URL=https://sandbox-api.iyzipay.com`.
-2. In the sandbox, make one payment through the standard hosted checkout, using iyzico's test cards, and one
-   refund.
-3. Note for the agent (no secrets):
-   - what the callback sends back;
-   - how a notification (webhook) is signed;
-   - which field identifies an event once;
-   - what a refund answers.
+1. Create a sandbox merchant account at `sandbox-merchant.iyzipay.com`. Copy the sandbox **API key** and **secret
+   key** into your local env file as `IYZICO_API_KEY` and `IYZICO_SECRET_KEY`, with
+   `IYZICO_BASE_URL=https://sandbox-api.iyzipay.com`, and into Vercel **Preview** with `PSP_DRIVER=iyzico`.
+2. Run the sandbox checks with the agent (one hour; S37's window on a preview). Test cards: success
+   `5890040000000016`; insufficient funds `4111111111111129`; fraud `4121111111111119`; paid but cannot be cancelled
+   or refunded `5406670000000009`. The agent records each answer as a fixture in `tests/fixtures/iyzico/` (no
+   secrets, no card data) and closes each "confirm in sandbox" mark of spec 0011-08b:
+   - a payment that succeeds: the retrieve answer, its `signature`, `fraudStatus`, the commission fields, the card
+     page host (`paymentPageUrl`), `tokenExpireTime`;
+   - an unpaid page, an expired page and an unknown token: their answers and error codes (`TOKEN_DEAD_CODES`);
+   - a failed card and the fraud card;
+   - a refund the same day (expect error `10223`, then the cancel) and a refund the next day;
+   - a second refund of the same payment (must be refused) and the reporting answer after each;
+     the reporting answer must confirm the field names and values the driver reads (`refunds[].refundStatus`,
+     `refundPrice`, `paymentRefundStatus`, `cancels`, `itemTransactions[].paymentTransactionId`); until it does,
+     payments stay off (the tests only prove the driver agrees with the recorded fixtures);
+   - a wrong secret key (the auth error codes, `AUTH_CODES`).
+3. **Set the checkout hold to the token's life.** If `tokenExpireTime` is longer than `checkout_hold_minutes` (15),
+   the agent writes a settings migration raising it to at least that many minutes (08 AC-4 (k), 09 R-12).
 
-   These fill §7 of the tracker and unblock position 08b (the real iyzico driver).
-4. **Ask iyzico:** "Does our existing account allow the standard hosted checkout (Checkout Form / Ödeme Formu)?"
+### 7b. Merchant application (S2)
 
-### 7b. Live account (S2)
-
-1. **Merchant application.** iyzico checks the business and the website before going live. Expect to provide:
-   - the company documents: tax plate (vergi levhası), signature circular (imza sirküleri), trade registry gazette;
-   - an IBAN in the company's name.
-
-   It also expects these pages on the site, linked in the footer:
-   - the distance sales contract (mesafeli satış sözleşmesi) and the preliminary information form;
-   - the privacy notice (KVKK aydınlatma metni);
-   - cancellation and refund terms;
-   - contact details with a postal address.
-
-   Confirm the exact list with iyzico. The legal texts come from step 9.
-2. **Ask in writing:**
-   - the real per card fees (domestic, foreign, installments);
-   - the settlement delay into your account;
+1. **Documents** (a company is required for a virtual POS): signature circular (imza sirküleri), tax plate (vergi
+   levhası), the partners' ID copies, a bank document for the IBAN. The IBAN holder must match the tax plate.
+2. **The site** (already built, D235): about, contact with the trade name, MERSİS number, head office address, KEP
+   address, email and phone, the privacy policy and KVKK notice, the distance sales contract and preliminary
+   information, delivery, cancellation and refund terms, the "iyzico ile Öde" band with the card brands (D234), SSL.
+3. **Describe the business model first, through "Bize Ulaşın"** (iyzico asks every marketplace or platform to do this
+   before applying). Say exactly: "We are a home services platform. Customers pay the service price in cash directly
+   to the provider, outside iyzico. Through iyzico we collect only our own two platform fees: a commission from the
+   customer and a fee from the chosen provider. We are the merchant of record for both; no money is held or paid out
+   to third parties, so we need the standard Checkout Form with `paymentGroup` PRODUCT and no sub-merchants."
+4. **Ask in writing, and keep the answers:**
+   - **that the placeholder identity number `11111111111` is accepted for every payer** (we do not collect Turkish ID
+     numbers: owner decision O-1, D239), and that the shared fallback email `info@aldebyanigroup.com` and the address
+     "`<city>`, Türkiye" are accepted (O-2);
+   - the real per card fees (domestic, foreign), and that installments stay off;
+   - the settlement delay into the account;
    - which agreements users must accept.
-3. **Live keys.** Put them into Vercel **Production** only:
+5. **Webhook V3.** Mail `entegrasyon@iyzico.com` asking them to switch on the `X-IYZ-SIGNATURE-V3` header for the
+   merchant. Then, in the merchant panel (Settings → Merchant Settings → Merchant Notifications), enter
+   `https://your-domain/api/psp/webhook`. The return address of the card page is set by the code
+   (`/api/psp/callback`). iyzico signs webhooks with the API secret key; `IYZICO_WEBHOOK_SECRET` is not used.
+
+### 7c. Go live (G3)
+
+1. **Live keys** into Vercel **Production** only:
    - `PSP_DRIVER=iyzico`
-   - `IYZICO_API_KEY`
-   - `IYZICO_SECRET_KEY`
-   - `IYZICO_WEBHOOK_SECRET`, if iyzico gives a separate one
+   - `IYZICO_API_KEY`, `IYZICO_SECRET_KEY` (live)
    - `IYZICO_BASE_URL=https://api.iyzipay.com`
 
    Preview keeps the sandbox values. A deployment refuses the live host off production.
-4. **Notification URL.** In the merchant panel's notification (webhook) setting, enter
-   `https://your-domain/api/psp/webhook`. The return address of the hosted page is set by the code
-   (`/api/psp/callback`).
-5. **Turn payments on (S37), on launch day:**
+2. **One real payment, cancelled the same day.** iyzico asks for a 1 TRY live payment with a real card before it
+   opens the account fully. Our fee floor is 10 TRY (`fee_min_minor`), so ask iyzico whether a payment at the floor
+   is fine; if it must be 1 TRY, the agent lowers the floor for the test and back with a settings change. With
+   `payments_enabled` on for `TR` only for the test, pay the fee with a real card, check the receipt, the ledger row
+   and the webhook, then **cancel it the same day** (admin refund on that fee; the driver cancels a same day
+   payment). Check the reporting answer shows the cancel.
+3. **Turn payments on (S37), on launch day:**
 
    ```sql
    update public.platform_settings set value = 'true' where region = 'TR' and key = 'payments_enabled';
    ```
 
-   Also check that Vault's `relay_url` points at production.
+   Also check that Vault's `relay_url` points at production and that `fake_psp_allowed` is absent.
 
 ## 8. Monitoring (S7, S8, S10, S32)
 

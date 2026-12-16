@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { checkoutHostsFor } from '@/lib/payments/checkout-hosts';
 import { isAllowedCheckoutUrl } from '@/lib/payments/checkout-url';
 import { createFakeAdapter } from '@/lib/psp/fake';
-import { createIyzicoAdapter } from '@/lib/psp/iyzico';
+import { createRefusingIyzicoAdapter } from '@/lib/psp/iyzico';
 import { createOffAdapter } from '@/lib/psp/off';
 
 /**
@@ -48,9 +48,12 @@ describe('the host lists (R-5): the adapters read theirs from lib/payments', () 
     );
   });
 
-  it('iyzico: empty until S1, and the adapter matches', () => {
-    expect(checkoutHostsFor('iyzico', 'https://x.example')).toEqual([]);
-    expect(createIyzicoAdapter().checkoutHosts).toEqual(checkoutHostsFor('iyzico', 'https://x.example'));
+  it('iyzico (08b AC-11): both card page hosts; the refusing slot has none', () => {
+    expect(checkoutHostsFor('iyzico', 'https://x.example')).toEqual([
+      'sandbox-cpp.iyzipay.com',
+      'cpp.iyzipay.com',
+    ]);
+    expect(createRefusingIyzicoAdapter().checkoutHosts).toEqual([]);
   });
 
   it('off: empty', () => {

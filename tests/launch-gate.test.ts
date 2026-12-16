@@ -24,12 +24,14 @@ function gate(
     siteUrl = 'https://aldebyani.com',
     company = 'complete',
     reviewed = true,
+    iyzicoSource,
   }: {
     samples?: boolean;
     photos?: boolean;
     siteUrl?: string;
     company?: 'complete' | 'missing';
     reviewed?: boolean;
+    iyzicoSource?: string;
   } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), 'launch-gate-'));
@@ -43,6 +45,13 @@ function gate(
       : "tradeName: null,\nmersis: null,\naddress: 'a',\nkep: 'k',\nphone: 'p',\n",
   );
   writeFileSync(join(root, 'lib', 'legal', 'review.ts'), `export const LEGAL_REVIEWED = ${reviewed};\n`);
+  if (iyzicoSource !== undefined) {
+    mkdirSync(join(root, 'tests', 'fixtures', 'iyzico'), { recursive: true });
+    writeFileSync(
+      join(root, 'tests', 'fixtures', 'iyzico', 'refund.json'),
+      JSON.stringify({ _source: iyzicoSource }),
+    );
+  }
   for (const locale of ['ar', 'tr', 'en']) {
     writeFileSync(join(root, 'messages', `${locale}.json`), JSON.stringify(messages));
   }
@@ -108,6 +117,16 @@ describe('the launch gate', () => {
     const run = gate({ a: 'Merhaba' }, { reviewed: false });
     expect(run.status).toBe(1);
     expect(run.stderr).toContain('LEGAL_REVIEWED');
+  });
+
+  it('fails while an iyzico fixture comes from the docs, passes once recorded in the sandbox (08b)', () => {
+    const docs = gate(
+      { a: 'Merhaba' },
+      { iyzicoSource: 'docs.iyzico.com/ek-servisler/iptal-ve-iade, read 2026-12-15' },
+    );
+    expect(docs.status).toBe(1);
+    expect(docs.stderr).toContain('refund.json');
+    expect(gate({ a: 'Merhaba' }, { iyzicoSource: 'sandbox recording 2027-01-05' }).status).toBe(0);
   });
 
   it('fails on the real catalogues today, which is why it is not in CI', () => {

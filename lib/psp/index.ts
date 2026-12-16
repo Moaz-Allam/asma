@@ -1,7 +1,10 @@
 import 'server-only';
 
+import { getEnv } from '@/lib/env';
+
 import { createFakeAdapter, type FakeStore } from './fake';
-import { createIyzicoAdapter } from './iyzico';
+import { createIyzicoAdapter, createRefusingIyzicoAdapter } from './iyzico';
+import type { IyzicoConfig } from './iyzico-http';
 import { createOffAdapter } from './off';
 import { PspError, type PspAdapter } from './types';
 
@@ -33,7 +36,22 @@ export type PspOptions = {
   /** The fake's webhook secret for this deployment (security review S2); the test default when absent. */
   fakeWebhookSecret?: string;
   timeoutMs?: number;
+  /**
+   * The iyzico keys (spec 0011-08b AC-2). Omitted: read from `IYZICO_*` (only here, lint); null or any key
+   * missing: the refusing slot (08 AC-4), so a deployment before S1 refuses cleanly.
+   */
+  iyzico?: IyzicoConfig | null;
 };
+
+/** AC-2: the iyzico keys of this deployment, or null when any is missing. `IYZICO_*` are read only in lib/psp. */
+export function iyzicoConfigFromEnv(): IyzicoConfig | null {
+  const env = getEnv();
+  const apiKey = env.IYZICO_API_KEY;
+  const secretKey = env.IYZICO_SECRET_KEY;
+  const baseUrl = env.IYZICO_BASE_URL;
+  if (apiKey === undefined || secretKey === undefined || baseUrl === undefined) return null;
+  return { apiKey, secretKey, baseUrl };
+}
 
 function withTimeout<T>(call: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -70,6 +88,9 @@ export function createPsp(options: PspOptions): PspAdapter {
       ms,
     );
   }
-  if (options.driver === 'iyzico') return bounded(createIyzicoAdapter(), ms);
+  if (options.driver === 'iyzico') {
+    const config = options.iyzico === undefined ? iyzicoConfigFromEnv() : options.iyzico;
+    return bounded(config === null ? createRefusingIyzicoAdapter() : createIyzicoAdapter(config), ms);
+  }
   return bounded(createOffAdapter(), ms);
 }

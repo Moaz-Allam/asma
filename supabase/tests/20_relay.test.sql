@@ -187,6 +187,7 @@ SELECT is(public.checkout_context((SELECT id FROM a1)) - 'attempt_age_seconds',
     'locale', 'tr', 'psp_token', null, 'region', 'TR', 'finished_seconds_ago', null, 'payer_ip', null,
     'fee_payment_id', (SELECT id FROM f1), 'fee_kind', 'commission', 'fee_status', 'pending', 'amount', 10000,
     'currency', 'TRY', 'payer_id', pg_temp.u('c1'), 'full_name', 'Röle Bir', 'email', 'c1@example.test',
+    'phone', '+905559200001',
     'settings', jsonb_build_object('hold_minutes', 15, 'buyer_city', 'Istanbul')),
   'AC-20: checkout_context returns the attempt, the fee, the payer and the settings; locale falls back to the region''s');
 SELECT ok((public.checkout_context((SELECT id FROM a1)) ->> 'attempt_age_seconds')::bigint >= 0, 'R-4: the attempt''s age');

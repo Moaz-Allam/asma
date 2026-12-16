@@ -540,7 +540,7 @@
           "s05": {
             "heading": "5. Aktarım",
             "i01": "Karşı taraf: iki ücret de ödendiğinde ad, telefon ve iş adresi işin diğer tarafıyla paylaşılır; hizmet verenin adresi hizmet sözleşmesinde müşteriye de gösterilir.",
-            "i02": "Ödeme kuruluşu: ücret ödemeleri ve iadeleri için iyzico.",
+            "i02": "Ödeme kuruluşu: ücret ödemeleri ve iadeleri için iyzico. Her ödemede iyzico’ya ödeyenin adını, telefon numarasını, e-posta adresini, şehrini, IP adresini ve bizdeki hesap numarasını iletiriz; iş adresini asla iletmeyiz.",
             "i03": "Altyapı ve hizmet sağlayıcılar: barındırma ve veritabanı, SMS doğrulama, e-posta gönderimi, hata izleme, çerezsiz kullanım analizi, harita ve bot koruması hizmetleri.",
             "i04": "Yetkili kamu kurum ve kuruluşları: hukuken talep edilmesi hâlinde."
           },

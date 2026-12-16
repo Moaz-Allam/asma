@@ -230,7 +230,7 @@ describe('a pending card page (review Major 1)', () => {
       currency: 'TRY',
       locale: 'tr',
       callbackUrl: 'x',
-      buyer: { id: 'p', fullName: null, email: null, city: 'I', ip: null },
+      buyer: { id: 'p', fullName: null, email: null, phone: null, city: 'I', ip: null },
     });
     states.set(ATTEMPT, { outcome: 'pending', retrieves: 0, refunds: {} });
     return { psp, token: page.token };
@@ -310,7 +310,7 @@ describe('the fake (security S2, S4, S7)', () => {
       currency: 'TRY',
       locale: 'tr',
       callbackUrl: 'x',
-      buyer: { id: 'p', fullName: null, email: null, city: 'I', ip: null },
+      buyer: { id: 'p', fullName: null, email: null, phone: null, city: 'I', ip: null },
     });
     states.set(ATTEMPT, { outcome: 'success', retrieves: 0, refunds: {} });
     const paid = await psp.retrieveCheckout(page.token);
