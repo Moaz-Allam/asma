@@ -29,7 +29,7 @@ export const LEGAL_FORM: LegalForm = 'sole_proprietor';
 export const COMPANY: Readonly<Record<CompanyField, string | null>> = {
   tradeName: 'Asma Awad M Aldebyani',
   brand: 'Aldebyani',
-  mersis: null,
+  mersis: '0999541295920001',
   taxOffice: 'Başakşehir',
   taxNumber: '0501236126',
   address: 'Kayabaşı Mah. Akzambak Sk. Adım İstanbul B2 No: 2 P, Başakşehir / İstanbul',
