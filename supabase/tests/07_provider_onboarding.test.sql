@@ -139,18 +139,18 @@ SELECT throws_ok($$ SELECT 1 FROM public.provider_documents $$, '42501', NULL, '
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT results_eq($$ SELECT id::text FROM public.providers $$, $$ VALUES ('00000000-0000-0000-0000-0000000002a1') $$, 'a provider reads only their own providers row');
 SELECT throws_ok($$ UPDATE public.providers SET status = 'approved' $$, '42501', NULL, 'a provider cannot set their status directly');
 SELECT throws_ok($$ INSERT INTO public.provider_documents (provider_id, region, type, storage_path, object_id, mime_type, size_bytes) VALUES ('00000000-0000-0000-0000-0000000002a1', 'TR', 'selfie', 'x', gen_random_uuid(), 'image/jpeg', 1) $$, '42501', NULL, 'a provider cannot write a document row directly');
 SELECT throws_ok($$ INSERT INTO public.provider_profiles (provider_id, region, bio, years_experience, languages) VALUES ('00000000-0000-0000-0000-0000000002a1', 'TR', repeat('x', 40), 1, '{tr}') $$, '42501', NULL, 'a provider cannot write provider_profiles directly');
 
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is_empty($$ SELECT 1 FROM public.providers $$, 'a customer reads no providers row');
 SELECT is(public.provider_standing('00000000-0000-0000-0000-0000000002a1'), NULL, 'a customer gets a null standing, never a guess');
 SELECT ok(NOT public.provider_can_apply('00000000-0000-0000-0000-0000000002a1'), 'and provider_can_apply is false for them');
 
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is((SELECT count(*)::int FROM public.providers WHERE id IN ('00000000-0000-0000-0000-0000000002a1', '00000000-0000-0000-0000-0000000002a2')), 2, 'an admin reads every providers row');
 SELECT ok(public.is_admin(), 'is_admin() reads profiles.role');
 RESET ROLE;
@@ -161,18 +161,18 @@ RESET ROLE;
 
 -- ── forbidden: a customer and an admin call every provider function (AC-21) ──
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.save_provider_profile('individual', NULL, NULL, repeat('a', 40), 3, '{tr}') $$, 'P0001', 'forbidden', 'a customer cannot save a provider profile');
 SELECT throws_ok($$ SELECT public.accept_provider_docs_consent('tr') $$, 'P0001', 'forbidden', 'a customer cannot accept the documents consent');
 SELECT throws_ok($$ SELECT public.register_provider_document('selfie', 'x') $$, 'P0001', 'forbidden', 'a customer cannot register a document');
 SELECT throws_ok($$ SELECT public.submit_provider_file() $$, 'P0001', 'forbidden', 'a customer cannot submit');
 SELECT throws_ok($$ SELECT public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'approved', now(), NULL, NULL) $$, 'P0001', 'forbidden', 'a customer cannot decide');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.save_provider_profile('individual', NULL, NULL, repeat('a', 40), 3, '{tr}') $$, 'P0001', 'forbidden', 'an admin cannot save a provider profile');
 SELECT throws_ok($$ SELECT public.accept_provider_docs_consent('tr') $$, 'P0001', 'forbidden', 'an admin cannot accept the documents consent');
 SELECT throws_ok($$ SELECT public.register_provider_document('selfie', 'x') $$, 'P0001', 'forbidden', 'an admin cannot register a document');
 SELECT throws_ok($$ SELECT public.submit_provider_file() $$, 'P0001', 'forbidden', 'an admin cannot submit');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'approved', now(), NULL, NULL) $$, 'P0001', 'forbidden', 'a provider calling decide_provider gets forbidden');
 SELECT throws_ok($$ SELECT public.review_provider_documents('00000000-0000-0000-0000-0000000002a1', ARRAY[gen_random_uuid()], ARRAY[gen_random_uuid()], 'approved', NULL, NULL, NULL) $$, 'P0001', 'forbidden', 'a provider cannot mark their own document');
 SELECT throws_ok($$ SELECT public.suspend_provider('00000000-0000-0000-0000-0000000002a2', 'because') $$, 'P0001', 'forbidden', 'a provider cannot suspend');
@@ -181,7 +181,7 @@ RESET ROLE;
 
 -- ── save_provider_profile (AC-2, AC-3, AC-12) ────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.save_provider_profile('individual', NULL, NULL, '  short bio  ', 3, '{tr}') $$, 'P0001', 'validation_failed', 'a bio under 30 characters after trim is refused');
 SELECT throws_ok($$ SELECT public.save_provider_profile('individual', NULL, NULL, repeat('a', 601), 3, '{tr}') $$, 'P0001', 'validation_failed', 'a bio over 600 is refused');
 SELECT throws_ok($$ SELECT public.save_provider_profile('individual', NULL, NULL, repeat('a', 40), 61, '{tr}') $$, 'P0001', 'validation_failed', 'years over 60 are refused');
@@ -216,7 +216,7 @@ SELECT is_empty($$ SELECT 1 FROM public.audit_log WHERE action = 'provider.compa
 
 CREATE TEMP TABLE before_save AS SELECT * FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a1';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(
   public.save_provider_profile('company', 'Usta Temizlik Ltd', '123 456 78 90', 'Ev ve ofis temizliğinde on yıllık deneyim, özenle çalışırım.', 10, '{ar,tr}'),
   '{"backToReview": false}'::jsonb,
@@ -232,7 +232,7 @@ SELECT is_empty($$ SELECT 1 FROM public.audit_log WHERE action = 'provider.compa
 
 -- ── the documents consent (AC-6) ─────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(NOT public.provider_may_store('provider-documents', '00000000-0000-0000-0000-0000000002a1/selfie/10000000-0000-4000-8000-000000000001.jpg'), 'no document upload before the consent');
 SELECT ok(public.provider_may_store('provider-photos', '00000000-0000-0000-0000-0000000002a1/profile_photo/10000000-0000-4000-8000-000000000001.jpg'), 'the photo bucket does not need it');
 SELECT throws_ok($$ SELECT public.accept_provider_docs_consent('de') $$, 'P0001', 'validation_failed', 'an unknown locale is refused');
@@ -247,7 +247,7 @@ SELECT results_eq(
 
 -- ── provider_may_store (AC-22) ───────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(public.provider_may_store('provider-documents', '00000000-0000-0000-0000-0000000002a1/selfie/10000000-0000-4000-8000-000000000001.jpg'), 'with the consent, a document upload to their own folder is allowed');
 SELECT ok(public.provider_may_store('provider-documents', '00000000-0000-0000-0000-0000000002a1/criminal_record/10000000-0000-4000-8000-000000000001.pdf'), 'a PDF record is allowed');
 SELECT ok(NOT public.provider_may_store('provider-documents', '00000000-0000-0000-0000-0000000002a1/selfie/10000000-0000-4000-8000-000000000001.pdf'), 'a PDF selfie is not');
@@ -271,14 +271,14 @@ INSERT INTO public.terms_acceptances (user_id, region, terms_version, locale) VA
   ('00000000-0000-0000-0000-0000000002c1', 'TR', 'provider-docs-draft-1', 'tr'),
   ('00000000-0000-0000-0000-0000000002d1', 'TR', 'provider-docs-draft-1', 'tr');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(NOT public.provider_may_store('provider-documents', '00000000-0000-0000-0000-0000000002c1/selfie/10000000-0000-4000-8000-000000000001.jpg'), 'a customer may store no document');
 SELECT ok(NOT public.provider_may_store('provider-photos', '00000000-0000-0000-0000-0000000002c1/profile_photo/10000000-0000-4000-8000-000000000001.jpg'), 'nor a photo');
 SELECT throws_ok(
   $$ INSERT INTO storage.objects (bucket_id, name) VALUES ('provider-photos', '00000000-0000-0000-0000-0000000002c1/profile_photo/10000000-0000-4000-8000-000000000001.jpg') $$,
   '42501', NULL, 'Storage refuses a customer''s upload'
 );
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(NOT public.provider_may_store('provider-documents', '00000000-0000-0000-0000-0000000002d1/selfie/10000000-0000-4000-8000-000000000001.jpg'), 'an admin may store no document');
 SELECT ok(NOT public.provider_may_store('provider-photos', '00000000-0000-0000-0000-0000000002d1/profile_photo/10000000-0000-4000-8000-000000000001.jpg'), 'nor a photo');
 RESET ROLE;
@@ -289,13 +289,13 @@ SELECT pg_temp.put('provider-documents', '00000000-0000-0000-0000-0000000002a2/s
 INSERT INTO public.terms_acceptances (user_id, region, terms_version, locale)
 VALUES ('00000000-0000-0000-0000-0000000002a2', 'TR', 'provider-docs-draft-1', 'tr');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(public.provider_may_store('provider-documents', '00000000-0000-0000-0000-0000000002a2/selfie/10000000-0000-4000-8000-000000000001.jpg'), '20 orphans older than 24 hours do not block an upload');
 RESET ROLE;
 SELECT pg_temp.put('provider-documents', '00000000-0000-0000-0000-0000000002a2/skill_certificate/' || gen_random_uuid() || '.pdf', 'application/pdf', 10)
   FROM generate_series(1, 20);
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(NOT public.provider_may_store('provider-documents', '00000000-0000-0000-0000-0000000002a2/selfie/10000000-0000-4000-8000-000000000001.jpg'), '20 fresh orphans do');
 RESET ROLE;
 -- A signed upload URL is checked when it is made; Storage writes the object later as service_role, past
@@ -337,7 +337,7 @@ INSERT INTO obj VALUES
 GRANT SELECT ON obj TO authenticated;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.register_provider_document('selfie', '00000000-0000-0000-0000-0000000002a1/selfie/20000000-0000-4000-8000-0000000000ff.jpg') $$, 'P0001', 'file_missing', 'an object that does not exist is file_missing');
 SELECT throws_ok($$ SELECT public.register_provider_document('selfie', (SELECT name FROM obj WHERE k = 'p2self')) $$, 'P0001', 'file_missing', 'another provider''s object is file_missing');
 SELECT throws_ok($$ SELECT public.register_provider_document('id_back', (SELECT name FROM obj WHERE k = 'selfie')) $$, 'P0001', 'file_missing', 'an object of another type is file_missing');
@@ -360,7 +360,7 @@ SELECT is((SELECT old_value FROM public.audit_log WHERE action = 'document.regis
 
 -- ── submit_provider_file (AC-9) ──────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(
   public.submit_provider_file(),
   '{"status": "draft", "missing": ["address", "selfie", "criminal_record"], "rejected": [], "objectsMissing": []}'::jsonb,
@@ -374,14 +374,14 @@ RESET ROLE;
 SET LOCAL storage.allow_delete_query = 'true';
 DELETE FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'selfie');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.submit_provider_file() -> 'objectsMissing', '["selfie"]'::jsonb, 'a row whose object is gone is reported, not submitted');
 RESET ROLE;
 UPDATE obj SET id = pg_temp.put('provider-documents', '00000000-0000-0000-0000-0000000002a1/selfie/20000000-0000-4000-8000-000000000014.jpg', 'image/jpeg', 50000, '5 minutes'),
                name = '00000000-0000-0000-0000-0000000002a1/selfie/20000000-0000-4000-8000-000000000014.jpg'
  WHERE k = 'selfie';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT lives_ok($$ SELECT public.register_provider_document('selfie', (SELECT name FROM obj WHERE k = 'selfie')) $$, 'the selfie is uploaded again');
 -- Spec 0011-20b AC-5, X-13: the address is part of a complete file.
 SELECT is(public.submit_provider_file() -> 'missing', '["address"]'::jsonb, 'without an address, submit names it and writes nothing');
@@ -403,7 +403,7 @@ CREATE TEMP TABLE doc AS SELECT type, id, object_id FROM public.provider_documen
 GRANT SELECT ON doc TO authenticated;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is_empty($$ SELECT 1 FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'front') $$, 'an admin with no view row reads no object (no signed link)');
 SELECT throws_ok(
   $$ SELECT public.review_provider_documents('00000000-0000-0000-0000-0000000002a1', ARRAY[(SELECT id FROM doc WHERE type = 'selfie')], ARRAY[(SELECT object_id FROM doc WHERE type = 'selfie')], 'approved', NULL, NULL, NULL) $$,
@@ -490,33 +490,33 @@ SELECT results_eq(
 UPDATE public.audit_log SET created_at = now() - interval '3 minutes'
  WHERE action = 'document.viewed' AND entity_id = (SELECT id::text FROM doc WHERE type = 'selfie');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is_empty($$ SELECT 1 FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'selfie') $$, 'a view row older than 2 minutes opens nothing');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d2", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d2", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is_empty($$ SELECT 1 FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'front') $$, 'another admin''s view row opens nothing for this admin');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is_empty($$ SELECT 1 FROM storage.objects WHERE name LIKE '00000000-0000-0000-0000-0000000002a1/%' $$, 'another provider reads none of these objects');
 SELECT is_empty($$ SELECT 1 FROM public.provider_documents WHERE provider_id = '00000000-0000-0000-0000-0000000002a1' $$, 'nor these rows');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is_empty($$ SELECT 1 FROM storage.objects WHERE bucket_id IN ('provider-documents', 'provider-photos') $$, 'a customer reads no object');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is((SELECT count(*)::int FROM storage.objects WHERE name LIKE '00000000-0000-0000-0000-0000000002a1/%'), 6, 'a provider reads their own objects');
 RESET ROLE;
 
 -- ── rejected, then fixed (AC-8, AC-9, AC-18) ─────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(
   public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'rejected', (SELECT updated_at FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a1'), 'criminal_record_invalid', NULL) ->> 'status',
   'rejected', 'Reject opens when a required document is rejected'
 );
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.provider_standing('00000000-0000-0000-0000-0000000002a1'), 'rejected', 'the provider sees rejected');
 SELECT is(public.submit_provider_file() -> 'rejected', '["criminal_record"]'::jsonb, 'resubmitting with the rejected document unchanged is refused');
 RESET ROLE;
 INSERT INTO obj VALUES ('record2', pg_temp.put('provider-documents', '00000000-0000-0000-0000-0000000002a1/criminal_record/20000000-0000-4000-8000-000000000008.pdf', 'application/pdf', 60000, '1 minute'), '00000000-0000-0000-0000-0000000002a1/criminal_record/20000000-0000-4000-8000-000000000008.pdf');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 CREATE TEMP TABLE replaced AS SELECT public.register_provider_document('criminal_record', (SELECT name FROM obj WHERE k = 'record2')) AS r;
 SELECT is((SELECT r ->> 'previous_path' FROM replaced), (SELECT name FROM obj WHERE k = 'record'), 'replacing returns the previous path');
 SELECT is((SELECT r -> 'sweep' FROM replaced), jsonb_build_array((SELECT name FROM obj WHERE k = 'record'), (SELECT name FROM obj WHERE k = 'liar')), 'and every older unpointed object in that folder to delete');
@@ -535,12 +535,12 @@ SELECT ok(
 -- The provider's delete right reaches orphans only.
 SET LOCAL storage.allow_delete_query = 'true';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 DELETE FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'record2');
 DELETE FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'record');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 DELETE FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'liar');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated", "aal": "aal2"}', true);
 DELETE FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'liar');
 RESET ROLE;
 SELECT ok(EXISTS (SELECT 1 FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'record2')), 'a provider cannot delete a current file');
@@ -549,14 +549,14 @@ SELECT ok(EXISTS (SELECT 1 FROM storage.objects WHERE name = (SELECT name FROM o
 SELECT is((SELECT count(*)::int FROM pg_policy WHERE polrelid = 'storage.objects'::regclass AND polcmd = 'w' AND polname LIKE 'provider_files%'), 0, 'there is no update policy, so overwrite and move fail');
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.submit_provider_file() ->> 'status', 'pending', 'the fixed file is resubmitted');
 RESET ROLE;
 SELECT is((SELECT review_reason FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a1'), 'resubmitted', 'with review_reason resubmitted');
 
 -- ── a replaced file between Show and Match; a rename before Approve (AC-16 to AC-18) ──
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 CREATE TEMP TABLE seen_record AS SELECT id, object_id FROM public.provider_documents WHERE type = 'criminal_record';
 SELECT lives_ok($$ SELECT public.log_document_view((SELECT id FROM seen_record), (SELECT object_id FROM seen_record)) $$, 'admin shows the new record');
 RESET ROLE;
@@ -568,9 +568,9 @@ UPDATE public.provider_documents SET storage_path = (SELECT name FROM obj WHERE 
 SELECT pg_temp.put('provider-documents', (SELECT name FROM obj WHERE k = 'record2'), 'application/pdf', 70000);
 UPDATE public.provider_documents SET storage_path = 'tmp-path' WHERE type = 'criminal_record';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT lives_ok($$ SELECT public.register_provider_document('criminal_record', (SELECT name FROM obj WHERE k = 'record2')) $$, 'the provider registers new bytes at the old path');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is_empty($$ SELECT 1 FROM storage.objects WHERE name = (SELECT name FROM obj WHERE k = 'record2') $$, 'the fresh view row of the replaced file does not open the new object at the reused path');
 SELECT throws_ok(
   $$ SELECT public.review_provider_documents('00000000-0000-0000-0000-0000000002a1', ARRAY[(SELECT id FROM seen_record)], ARRAY[(SELECT object_id FROM seen_record)], 'approved', NULL, NULL, current_date + 180) $$,
@@ -590,9 +590,9 @@ CREATE TEMP TABLE seen_version AS SELECT updated_at FROM public.providers WHERE 
 GRANT SELECT ON seen_version TO authenticated;
 -- A rename in another session after the page loaded.
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 UPDATE public.profiles SET full_name = 'Ayşe Yıldız' WHERE id = '00000000-0000-0000-0000-0000000002a1';
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok(
   $$ SELECT public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'approved', (SELECT updated_at FROM seen_version), NULL, NULL) $$,
   'P0001', 'stale_profile', 'a rename after the page loaded is stale_profile'
@@ -601,7 +601,7 @@ SELECT is(
   public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'approved', (SELECT updated_at FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a1'), NULL, NULL),
   '{"status": "approved", "replayed": false}'::jsonb, 'with the current version, Approve passes'
 );
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d2", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d2", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(
   public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'rejected', (SELECT updated_at FROM seen_version), NULL, 'late'),
   '{"status": "approved", "replayed": true}'::jsonb, 'a second admin gets the state as it stands, marked as a replay'
@@ -614,14 +614,14 @@ SELECT results_eq(
   'approved_at set, approved_name is the current name, decided_by the admin'
 );
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(public.provider_can_apply('00000000-0000-0000-0000-0000000002a1'), 'an approved provider may apply');
 RESET ROLE;
 CREATE TEMP TABLE first_approval AS SELECT approved_at FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a1';
 
 -- ── back to review (AC-12) ───────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(
   public.save_provider_profile('company', 'Usta Temizlik Ltd', '١٢٣٤٥٦٧٨٩٠', 'Ev ve ofis temizliğinde on beş yıllık deneyim, özenle çalışırım.', 15, '{tr}'),
   '{"backToReview": false}'::jsonb, 'bio, years and languages save at once with no review; the same tax number in Arabic digits is no change'
@@ -646,9 +646,9 @@ SELECT is((SELECT count(*)::int FROM public.audit_log WHERE action = 'provider.b
 
 -- Approve again, then a rename while approved.
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'approved', (SELECT updated_at FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a1'), NULL, NULL) ->> 'status', 'approved', 'approved again');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 UPDATE public.profiles SET full_name = 'Ayşe Yıldız' WHERE id = '00000000-0000-0000-0000-0000000002a1';
 SELECT is(public.provider_standing('00000000-0000-0000-0000-0000000002a1'), 'approved', 'saving the same name changes nothing');
 UPDATE public.profiles SET full_name = 'Ayşe Kaya' WHERE id = '00000000-0000-0000-0000-0000000002a1';
@@ -666,12 +666,12 @@ SELECT is((SELECT approved_at FROM public.providers WHERE id = '00000000-0000-00
 
 -- Approve, then a document replaced while approved (even the optional certificate).
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'approved', (SELECT updated_at FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a1'), NULL, NULL) ->> 'status', 'approved', 'approved a third time');
 RESET ROLE;
 INSERT INTO obj VALUES ('cert', pg_temp.put('provider-documents', '00000000-0000-0000-0000-0000000002a1/skill_certificate/20000000-0000-4000-8000-000000000010.pdf', 'application/pdf', 1000), '00000000-0000-0000-0000-0000000002a1/skill_certificate/20000000-0000-4000-8000-000000000010.pdf');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is((public.register_provider_document('skill_certificate', (SELECT name FROM obj WHERE k = 'cert')) ->> 'backToReview')::boolean, true, 'registering the optional certificate while approved goes back to review');
 RESET ROLE;
 SELECT results_eq(
@@ -679,20 +679,20 @@ SELECT results_eq(
   $$ VALUES ('pending', 'document_replaced') $$, 'pending with document_replaced'
 );
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'approved', (SELECT updated_at FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a1'), NULL, NULL) ->> 'status', 'approved', 'a pending certificate does not block approval');
 RESET ROLE;
 
 -- ── expiry (AC-8, AC-20) ─────────────────────────────────────────────────────
 UPDATE public.provider_documents SET valid_until = current_date - 1 WHERE type IN ('id_front', 'id_back') AND provider_id = '00000000-0000-0000-0000-0000000002a1';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.provider_standing('00000000-0000-0000-0000-0000000002a1'), 'document_expired', 'a required document past valid_until reads document_expired');
 SELECT ok(NOT public.provider_can_apply('00000000-0000-0000-0000-0000000002a1'), 'and the provider cannot apply');
 RESET ROLE;
 INSERT INTO obj VALUES ('front2', pg_temp.put('provider-documents', '00000000-0000-0000-0000-0000000002a1/id_front/20000000-0000-4000-8000-000000000011.jpg', 'image/jpeg', 1000), '00000000-0000-0000-0000-0000000002a1/id_front/20000000-0000-4000-8000-000000000011.jpg');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT lives_ok($$ SELECT public.register_provider_document('id_front', (SELECT name FROM obj WHERE k = 'front2')) $$, 'the expired front is replaced');
 RESET ROLE;
 SELECT results_eq(
@@ -703,13 +703,13 @@ SELECT results_eq(
 SELECT is((SELECT count(*)::int FROM public.audit_log WHERE action = 'document.reviewed' AND actor_id IS NULL), 1, 'one document.reviewed row for it');
 INSERT INTO obj VALUES ('front3', pg_temp.put('provider-documents', '00000000-0000-0000-0000-0000000002a1/id_front/20000000-0000-4000-8000-000000000012.jpg', 'image/jpeg', 1000), '00000000-0000-0000-0000-0000000002a1/id_front/20000000-0000-4000-8000-000000000012.jpg');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT lives_ok($$ SELECT public.register_provider_document('id_front', (SELECT name FROM obj WHERE k = 'front3')) $$, 'the front is replaced again');
 RESET ROLE;
 SELECT is((SELECT status FROM public.provider_documents WHERE type = 'id_back'), 'rejected', 'the expired back stays rejected: it is not returned to pending');
 SELECT is((SELECT count(*)::int FROM public.audit_log WHERE action = 'document.reviewed' AND actor_id IS NULL), 1, 'and no second database verdict is written');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok(
   $$ SELECT public.decide_provider('00000000-0000-0000-0000-0000000002a1', 'approved', (SELECT updated_at FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a1'), NULL, NULL) $$,
   'P0001', 'documents_not_reviewed', 'Approve stays closed until the back is replaced'
@@ -717,9 +717,9 @@ SELECT throws_ok(
 RESET ROLE;
 INSERT INTO obj VALUES ('back2', pg_temp.put('provider-documents', '00000000-0000-0000-0000-0000000002a1/id_back/20000000-0000-4000-8000-000000000013.jpg', 'image/jpeg', 1000), '00000000-0000-0000-0000-0000000002a1/id_back/20000000-0000-4000-8000-000000000013.jpg');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is((public.register_provider_document('id_back', (SELECT name FROM obj WHERE k = 'back2')) ->> 'status'), 'pending', 'the back replaced is pending');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT lives_ok($$ SELECT public.log_document_view(d.id, d.object_id) FROM public.provider_documents d WHERE d.type IN ('id_front', 'id_back') $$, 'admin shows both new sides');
 SELECT lives_ok(
   $$ SELECT public.review_provider_documents('00000000-0000-0000-0000-0000000002a1',
@@ -733,12 +733,12 @@ RESET ROLE;
 
 -- ── suspend and lift (AC-19) ─────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.suspend_provider('00000000-0000-0000-0000-0000000002a2', 'Complaints from customers') $$, 'P0001', 'not_found', 'a draft provider cannot be suspended: no admin function finds it');
 SELECT throws_ok($$ SELECT public.suspend_provider('00000000-0000-0000-0000-0000000002a1', ' bad ') $$, 'P0001', 'validation_failed', 'a reason under 5 characters is refused');
 SELECT throws_ok($$ SELECT public.reinstate_provider('00000000-0000-0000-0000-0000000002a1') $$, 'P0001', 'not_suspended', 'a provider not suspended cannot be lifted');
 SELECT is(public.suspend_provider('00000000-0000-0000-0000-0000000002a1', 'Repeated complaints from customers'), '{"status": "suspended"}'::jsonb, 'suspended');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.provider_standing('00000000-0000-0000-0000-0000000002a1'), 'suspended', 'the provider reads suspended');
 SELECT throws_ok($$ SELECT public.save_provider_profile('individual', NULL, NULL, repeat('a', 40), 3, '{tr}') $$, 'P0001', 'provider_suspended', 'a profile save is refused');
 SELECT throws_ok($$ SELECT public.register_provider_document('id_back', (SELECT name FROM obj WHERE k = 'back2')) $$, 'P0001', 'provider_suspended', 'a register is refused');
@@ -747,7 +747,7 @@ SELECT throws_ok($$ SELECT public.accept_provider_docs_consent('tr') $$, 'P0001'
 SELECT ok(NOT public.provider_may_store('provider-photos', '00000000-0000-0000-0000-0000000002a1/profile_photo/30000000-0000-4000-8000-000000000001.jpg'), 'Storage refuses an upload');
 SELECT throws_ok($$ UPDATE public.profiles SET full_name = 'Başka Ad' WHERE id = '00000000-0000-0000-0000-0000000002a1' $$, 'P0001', 'provider_suspended', 'a rename is refused');
 SELECT is((SELECT suspension_reason FROM public.providers), 'Repeated complaints from customers', 'the provider reads their own file and the reason as written');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.reinstate_provider('00000000-0000-0000-0000-0000000002a1'), '{"status": "approved"}'::jsonb, 'lifted');
 RESET ROLE;
 SELECT results_eq(
@@ -762,7 +762,7 @@ SELECT ok(
 -- ── a demoted admin loses admin at once (AC-21) ──────────────────────────────
 UPDATE public.profiles SET role = 'customer' WHERE id = '00000000-0000-0000-0000-0000000002d2';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d2", "role": "authenticated", "app_metadata": {"role": "admin"}}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d2", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "admin"}}', true);
 SELECT is_empty($$ SELECT 1 FROM public.providers $$, 'a demoted admin with an old admin token reads nothing');
 SELECT throws_ok($$ SELECT public.suspend_provider('00000000-0000-0000-0000-0000000002a1', 'Repeated complaints') $$, 'P0001', 'forbidden', 'and calls no admin function');
 RESET ROLE;
@@ -771,10 +771,10 @@ RESET ROLE;
 -- AC-21 negatives on the profile and document tables (provider_profiles opens to customers in 06).
 SELECT isnt_empty($$ SELECT 1 FROM public.provider_profiles WHERE provider_id = '00000000-0000-0000-0000-0000000002a1' $$, 'p1 has a profile row to hide');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is_empty($$ SELECT 1 FROM public.provider_profiles $$, 'a customer reads no provider_profiles row');
 SELECT is_empty($$ SELECT 1 FROM public.provider_documents $$, 'a customer reads no provider_documents row');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is_empty($$ SELECT 1 FROM public.provider_profiles WHERE provider_id <> '00000000-0000-0000-0000-0000000002a2' $$, 'a provider reads no other provider''s profile');
 RESET ROLE;
 
@@ -785,7 +785,7 @@ SELECT is_empty(
   'no policy reads app_metadata'
 );
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d2", "role": "authenticated", "app_metadata": {"role": "admin"}}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d2", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "admin"}}', true);
 SELECT is((SELECT count(*)::int FROM public.profiles), 1, 'a demoted admin with an old admin token reads only their own profile');
 SELECT is_empty($$ SELECT 1 FROM public.audit_log $$, 'and no audit_log row');
 RESET ROLE;
@@ -803,7 +803,7 @@ SELECT ('00000000-0000-4000-8000-0000000003' || lpad(n::text, 2, '0'))::uuid, '0
 INSERT INTO public.providers (id, region, status) VALUES ('00000000-0000-0000-0000-0000000002d1', 'TR', 'approved');
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.log_document_view('00000000-0000-4000-8000-000000000304', '10000000-0000-4000-8000-000000000304') $$, 'P0001', 'not_found', 'a draft provider''s document cannot be shown, even by a direct call');
 SELECT throws_ok($$ SELECT public.suspend_provider('00000000-0000-0000-0000-0000000002a3', 'Repeated complaints') $$, 'P0001', 'not_found', 'a draft provider is not found by any admin function');
 SELECT throws_ok($$ SELECT public.suspend_provider('00000000-0000-0000-0000-0000000002d1', 'Repeated complaints') $$, 'P0001', 'forbidden', 'an admin cannot act on their own providers row');
@@ -816,7 +816,7 @@ UPDATE public.providers SET status = 'pending', submitted_at = now(), review_rea
 UPDATE public.provider_documents SET status = 'approved', valid_until = CASE WHEN type IN ('id_front', 'id_back', 'criminal_record') THEN current_date + 30 END
  WHERE provider_id = '00000000-0000-0000-0000-0000000002a3';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002d1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.decide_provider('00000000-0000-0000-0000-0000000002a3', 'approved', (SELECT updated_at FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a3'), NULL, NULL) $$, 'P0001', 'file_missing', 'approve refuses a file whose objects are gone');
 SELECT is(public.decide_provider('00000000-0000-0000-0000-0000000002a3', 'rejected', (SELECT updated_at FROM public.providers WHERE id = '00000000-0000-0000-0000-0000000002a3'), 'document_unclear', NULL), '{"status": "rejected", "replayed": false}'::jsonb, 'reject goes through, with no note needed');
 SELECT is(public.decide_provider('00000000-0000-0000-0000-0000000002a3', 'rejected', now(), NULL, NULL), '{"status": "rejected", "replayed": true}'::jsonb, 'a replay says it is one, so the decision event fires once');
@@ -833,7 +833,7 @@ SET LOCAL storage.allow_delete_query = 'true';
 DELETE FROM storage.objects WHERE name = (SELECT storage_path FROM public.provider_documents WHERE provider_id = '00000000-0000-0000-0000-0000000002a1' AND type = 'selfie');
 SELECT pg_temp.put('provider-documents', (SELECT storage_path FROM public.provider_documents WHERE provider_id = '00000000-0000-0000-0000-0000000002a1' AND type = 'selfie'), 'image/jpeg', 10);
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(
   (SELECT r ->> 'previous_path' IS NULL AND (r ->> 'created')::boolean
      FROM (SELECT public.register_provider_document('selfie', (SELECT storage_path FROM public.provider_documents WHERE type = 'selfie')) AS r) x),
@@ -898,14 +898,14 @@ RESET ROLE;
 SELECT pg_temp.put('provider-photos', '00000000-0000-0000-0000-0000000002a2/profile_photo/' || gen_random_uuid() || '.jpg', 'image/jpeg', 10485760, '30 days')
   FROM generate_series(1, 10);
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(NOT public.provider_may_store('provider-photos', '00000000-0000-0000-0000-0000000002a2/profile_photo/30000000-0000-4000-8000-000000000009.jpg'), '100 MB of old orphans block an upload, though no object counts toward the 20');
 RESET ROLE;
 SET LOCAL storage.allow_delete_query = 'true';
 DELETE FROM storage.objects WHERE name IN (
   SELECT name FROM storage.objects WHERE name LIKE '00000000-0000-0000-0000-0000000002a2/profile_photo/%' ORDER BY name LIMIT 1);
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a2", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(public.provider_may_store('provider-photos', '00000000-0000-0000-0000-0000000002a2/profile_photo/30000000-0000-4000-8000-000000000009.jpg'), 'just under 100 MB, the upload is allowed again');
 RESET ROLE;
 
@@ -933,7 +933,7 @@ SELECT is_empty(
 -- register_provider_document never hands a provider the admin id in reviewed_by.
 SELECT pg_temp.put('provider-documents', '00000000-0000-0000-0000-0000000002a1/skill_certificate/40000000-0000-4000-8000-000000000001.png', 'image/png', 10);
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000002a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT ok(
   NOT (public.register_provider_document('skill_certificate', '00000000-0000-0000-0000-0000000002a1/skill_certificate/40000000-0000-4000-8000-000000000001.png') ? 'reviewed_by'),
   'a first register returns no reviewed_by'

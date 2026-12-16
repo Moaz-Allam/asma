@@ -481,6 +481,10 @@ max_frequency = "1s"
 905553000063 = "123456"
 905553000064 = "123456"
 905553000065 = "123456"
+# Position 21 (spec 0011-21 AC-1): the admin who enrols and passes the second step.
+905551000067 = "123456"
+905552000067 = "123456"
+905553000067 = "123456"
 905559000001 = "123456"
 905559000002 = "123456"
 905559000003 = "123456"
@@ -518,10 +522,11 @@ auth_token = "local-dummy-token"
 # Control how many MFA factors can be enrolled at once per user.
 max_enrolled_factors = 10
 
-# Control MFA via App Authenticator (TOTP)
+# Control MFA via App Authenticator (TOTP). Spec 0011-21 AC-1 (D240): the admin's second step. The cloud has TOTP on
+# by default; check Authentication > Multi-Factor before the migration (docs/runbooks/admin-authenticator.md).
 [auth.mfa.totp]
-enroll_enabled = false
-verify_enabled = false
+enroll_enabled = true
+verify_enabled = true
 
 # Configure MFA via Phone Messaging
 [auth.mfa.phone]

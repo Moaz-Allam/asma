@@ -6,7 +6,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Browser, Locator, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { onboard, signIn } from './auth';
+import { onboard, passAdminSecondStep, signIn } from './auth';
 import { testE164, testPhone, type NUMBER } from './numbers';
 
 /**
@@ -97,7 +97,9 @@ async function newAdmin(browser: Browser, locale: string, test: keyof typeof NUM
   sql(`select public.promote_to_admin('${testE164(locale, test)}')`);
   await context.clearCookies();
   await signIn(page, locale, testPhone(locale, test));
-  await expect(page).toHaveURL(new RegExp(`/${locale}/admin$`), { timeout: 20_000 });
+  // Spec 0011-21 AC-1: the console opens after the authenticator code.
+  await expect(page).toHaveURL(new RegExp(`/${locale}/admin/security$`), { timeout: 20_000 });
+  await passAdminSecondStep(page, testPhone(locale, test));
   return page;
 }
 
@@ -130,7 +132,8 @@ test('a provider is reviewed, rejected, fixed and approved, then a replaced docu
   browser,
   telemetry,
 }, testInfo) => {
-  test.setTimeout(300_000);
+  // Spec 0011-21 AC-1 added the admin's enrolment to this journey; 300 s left the last step no margin in CI.
+  test.setTimeout(420_000);
   const locale = testInfo.project.name;
   const name = `Usta ${locale} Onboarding`;
 

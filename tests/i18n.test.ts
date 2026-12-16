@@ -3,7 +3,13 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { CLIENT_LANDING_KEYS, CLIENT_NAMESPACES, clientMessages } from '@/lib/i18n/client-messages';
+import {
+  ADMIN_CLIENT_NAMESPACES,
+  adminClientMessages,
+  CLIENT_LANDING_KEYS,
+  CLIENT_NAMESPACES,
+  clientMessages,
+} from '@/lib/i18n/client-messages';
 import { DEFAULT_LOCALE, LOCALES, dirFor, isLocale } from '@/lib/i18n/direction';
 import { routing } from '@/lib/i18n/routing';
 
@@ -61,16 +67,54 @@ describe('the messages a page sends to the browser (spec 0005 AC-31)', () => {
     });
   }
 
+  /** R25 (4): the Client Components that render only under the admin layout, so they may read admin catalogues. */
+  const ADMIN_ONLY = [
+    /^components[\\/]features[\\/]admin[\\/]/,
+    /^components[\\/]features[\\/]ratings[\\/](AdminRatingsSection|HideRatingDialog)\.tsx$/,
+    /^components[\\/]shared[\\/]LocalizedField\.tsx$/,
+    /^app[\\/]\[locale\][\\/]\(admin\)[\\/]/,
+  ];
+
   it('holds every namespace a Client Component reads', () => {
     const files = [...clientFiles('app'), ...clientFiles('components')];
     expect(files.length).toBeGreaterThan(0);
     for (const file of files) {
       const text = readFileSync(file, 'utf8');
+      const adminOnly = ADMIN_ONLY.some((pattern) => pattern.test(file));
+      const allowed: readonly string[] = adminOnly
+        ? [...CLIENT_NAMESPACES, ...ADMIN_CLIENT_NAMESPACES]
+        : CLIENT_NAMESPACES;
       for (const [, namespace] of text.matchAll(/useTranslations\('([A-Za-z]+)/g)) {
         if (namespace === 'Landing') continue;
-        expect(CLIENT_NAMESPACES as readonly string[], file).toContain(namespace);
+        expect(allowed, file).toContain(namespace);
       }
     }
+  });
+
+  it('keeps the admin only catalogues out of the pages of every other role (R25 item 4)', async () => {
+    const messages = (await import('../messages/en.json')).default;
+    const everyone = Object.keys(clientMessages(messages));
+    for (const namespace of ADMIN_CLIENT_NAMESPACES) expect(everyone).not.toContain(namespace);
+    const admin = Object.keys(adminClientMessages(messages));
+    for (const namespace of ADMIN_CLIENT_NAMESPACES) expect(admin).toContain(namespace);
+    expect(Object.keys(clientMessages(messages).Quality as object)).not.toContain('admin');
+    expect(Object.keys(adminClientMessages(messages).Quality as object)).toContain('admin');
+  });
+
+  it('shows the admin only components only under the admin layout', () => {
+    // The two rating pieces and LocalizedField are imported by admin pages and admin components only.
+    const importers = [...clientFiles('app'), ...clientFiles('components')]
+      .concat(
+        readdirSync('app', { recursive: true })
+          .map(String)
+          .filter((f) => f.endsWith('page.tsx'))
+          .map((f) => join('app', f)),
+      )
+      .filter((file) =>
+        /AdminRatingsSection|HideRatingDialog|LocalizedField/.test(readFileSync(file, 'utf8')),
+      )
+      .filter((file) => !ADMIN_ONLY.some((pattern) => pattern.test(file)));
+    expect(importers).toEqual([]);
   });
 
   it('keeps only the landing keys the phone menu uses', () => {

@@ -44,10 +44,10 @@ const OptionalText = (max: number) =>
     .nullable()
     .transform((value) => (value && Object.keys(value).length > 0 ? value : null));
 
-export const SaveCategorySchema = z.object({ id: Id.optional(), name: Name });
+export const SaveCategorySchema = z.strictObject({ id: Id.optional(), name: Name });
 
 export const SaveServiceSchema = z
-  .object({
+  .strictObject({
     id: Id.optional(),
     categoryId: Id,
     name: Name,
@@ -57,7 +57,7 @@ export const SaveServiceSchema = z
   })
   .refine((value) => value.hoursMin <= value.hoursMax);
 
-export const SaveAddonSchema = z.object({
+export const SaveAddonSchema = z.strictObject({
   id: Id.optional(),
   serviceId: Id,
   name: Name,
@@ -67,7 +67,7 @@ export const SaveAddonSchema = z.object({
 // Spec 0011-20b AC-1, X-15: il and ilçe, trimmed and required, the same schema in the browser and on the server;
 // stored as typed (proper names, never folded).
 export const ZonePlace = z.string().trim().min(2).max(60);
-export const SaveZoneSchema = z.object({
+export const SaveZoneSchema = z.strictObject({
   id: Id.optional(),
   name: Name,
   multiplier: z.string().max(10),
@@ -77,7 +77,7 @@ export const SaveZoneSchema = z.object({
 
 const OptionSchema = z.object({ value: z.string(), label: Name }).strict();
 
-export const SaveQuestionSchema = z.object({
+export const SaveQuestionSchema = z.strictObject({
   id: Id.optional(),
   categoryId: Id,
   serviceId: Id.nullable(),
@@ -100,7 +100,7 @@ export const SaveQuestionSchema = z.object({
  * Spec 0011-19b AC-2: an application question. No scope and no price flag; a text answer's limit is 10 to 600.
  * Key and type go on create only, and no grant would let an edit change them.
  */
-export const SaveApplicationQuestionSchema = z.object({
+export const SaveApplicationQuestionSchema = z.strictObject({
   id: Id.optional(),
   categoryId: Id,
   key: z.string().regex(KEY_PATTERN),
@@ -115,11 +115,11 @@ export const SaveApplicationQuestionSchema = z.object({
     .nullable(),
 });
 
-export const MoveApplicationQuestionSchema = z.object({ id: Id, direction: z.enum(['up', 'down']) });
+export const MoveApplicationQuestionSchema = z.strictObject({ id: Id, direction: z.enum(['up', 'down']) });
 
-export const SetActiveSchema = z.object({ table: z.enum(CATALOG_TABLES), id: Id, active: z.boolean() });
+export const SetActiveSchema = z.strictObject({ table: z.enum(CATALOG_TABLES), id: Id, active: z.boolean() });
 
-export const MoveRowSchema = z.object({
+export const MoveRowSchema = z.strictObject({
   table: z.enum(CATALOG_TABLES),
   id: Id,
   direction: z.enum(['up', 'down']),
@@ -140,7 +140,7 @@ export type DraftModifierInput = z.infer<typeof DraftModifierInput>;
 
 const Modifiers = z.array(DraftModifierInput).max(CATALOG_LIMITS.modifiers + 1);
 
-export const PreviewFormulaSchema = z.object({
+export const PreviewFormulaSchema = z.strictObject({
   serviceId: Id,
   basePrice: z.string().max(20),
   modifiers: Modifiers,
@@ -149,7 +149,7 @@ export const PreviewFormulaSchema = z.object({
   answers: z.record(z.string().max(CATALOG_LIMITS.key), z.unknown()),
 });
 
-export const PublishFormulaSchema = z.object({
+export const PublishFormulaSchema = z.strictObject({
   serviceId: Id,
   expectedVersion: z.number().int().min(0),
   basePrice: z.string().max(20),

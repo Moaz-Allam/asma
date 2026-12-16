@@ -9,7 +9,7 @@ import { getProfile } from '@/lib/account/profile';
 import { getSessionUser } from '@/lib/auth/session';
 import { ADMIN_RAIL, menuFor } from '@/lib/navigation/menus';
 import { openReportsCount } from '@/lib/admin-reports';
-import { listFlags } from '@/lib/admin-requests';
+import { openFlagsCount } from '@/lib/admin-requests';
 import { noticeCount } from '@/lib/notifications/centre';
 import { pendingCount } from '@/lib/provider/admin-queries';
 
@@ -24,32 +24,29 @@ export async function AdminShell({ children }: { children: ReactNode }) {
   const user = await getSessionUser();
   const profile = user ? await getProfile(user.id) : null;
   const role = user?.role ?? null;
+  // Spec 0011-21 AC-1: before the second step the database refuses every admin read, so no count is asked for.
+  const consoleOpen = role === 'admin' && user?.secondStep === 'done';
   // A failed count shows no badge, but it is reported, never silent.
-  const pending =
-    role === 'admin'
-      ? await pendingCount().catch((error: unknown) => {
-          reportServerError('adminShell', error);
-          return 0;
-        })
-      : 0;
+  const pending = consoleOpen
+    ? await pendingCount().catch((error: unknown) => {
+        reportServerError('adminShell', error);
+        return 0;
+      })
+    : 0;
   // Spec 0011-14 AC-4: the open reports on the rail; a failed count shows no badge and is reported.
-  const reports =
-    role === 'admin'
-      ? await openReportsCount().catch((error: unknown) => {
-          reportServerError('adminShellReports', error);
-          return 0;
-        })
-      : 0;
+  const reports = consoleOpen
+    ? await openReportsCount().catch((error: unknown) => {
+        reportServerError('adminShellReports', error);
+        return 0;
+      })
+    : 0;
   // Spec 0011-16 R-12: the open flags on the rail; a failed count shows no badge and is reported.
-  const flags =
-    role === 'admin'
-      ? await listFlags(1)
-          .then((queue) => queue.total)
-          .catch((error: unknown) => {
-            reportServerError('adminShellFlags', error);
-            return 0;
-          })
-      : 0;
+  const flags = consoleOpen
+    ? await openFlagsCount().catch((error: unknown) => {
+        reportServerError('adminShellFlags', error);
+        return 0;
+      })
+    : 0;
   // Spec 0011-18 AC-8: the bell's first count; a failed read shows no badge and is reported.
   const notices =
     user && role

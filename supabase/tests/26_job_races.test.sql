@@ -87,11 +87,11 @@ SELECT extensions.dblink_exec(pg_temp.conn(), $$
   SELECT ('00000000-0000-0000-0000-0000002600f' || g)::uuid, 'TR', ('00000000-0000-0000-0000-0000002600e' || g)::uuid,
          '00000000-0000-0000-0000-000000260001', 'An offer for the work races, long enough.'
     FROM generate_series(1, 3) g;
-  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000002600c1", "role": "authenticated"}', true);
+  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000002600c1", "role": "authenticated", "aal": "aal2"}', true);
   SELECT public.choose_provider(('00000000-0000-0000-0000-0000002600e' || g)::uuid, ('00000000-0000-0000-0000-0000002600f' || g)::uuid, 'draft-2')
     FROM generate_series(1, 3) g;
   SELECT public.pay_commission(('00000000-0000-0000-0000-0000002600e' || g)::uuid, 'tr', NULL, 'draft-2') FROM generate_series(1, 3) g;
-  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000260001", "role": "authenticated"}', true);
+  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000260001", "role": "authenticated", "aal": "aal2"}', true);
   SELECT public.pay_provider_fee(('00000000-0000-0000-0000-0000002600f' || g)::uuid, 'tr', NULL, 'draft-2') FROM generate_series(1, 3) g;
   UPDATE public.platform_settings SET value = '5' WHERE region = 'TR' AND key = 'provider_fee_value';
   UPDATE public.platform_settings SET value = '1000' WHERE region = 'TR' AND key = 'fee_min_minor';
@@ -118,7 +118,7 @@ CREATE FUNCTION pg_temp.call_sql(p_fn text, p text) RETURNS text LANGUAGE sql AS
 CREATE FUNCTION pg_temp.as_user(p_conn text, p_id text) RETURNS text LANGUAGE sql AS $$
   SELECT extensions.dblink_exec(p_conn, 'RESET ROLE')
       || extensions.dblink_exec(p_conn, 'SET ROLE authenticated')
-      || extensions.dblink_exec(p_conn, format($q$ SET request.jwt.claims = '{"sub": "%s", "role": "authenticated"}' $q$, p_id)) $$;
+      || extensions.dblink_exec(p_conn, format($q$ SET request.jwt.claims = '{"sub": "%s", "role": "authenticated", "aal": "aal2"}' $q$, p_id)) $$;
 CREATE FUNCTION pg_temp.status(p text) RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.one(format($q$ SELECT r.status || ' ' || coalesce(r.closed_by, '-') FROM public.requests r
                                   WHERE r.id = '00000000-0000-0000-0000-0000002600e%s' $q$, p)) $$;

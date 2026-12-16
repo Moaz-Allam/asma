@@ -226,6 +226,29 @@ describe('the admin door and actions (AC-4, AC-5)', () => {
     expect(m.sign).not.toHaveBeenCalled();
   });
 
+  it('reads the photo bytes again before admin opens it (R19 F-6)', async () => {
+    const path = `TR/${REPORT}/${PHOTO}.jpg`;
+    m.rpc.mockResolvedValue({ data: { bucket: 'report-photos', path }, error: null });
+    m.sign.mockReset();
+    m.sign.mockResolvedValue('https://signed.example/x');
+    m.head.mockResolvedValueOnce(new Uint8Array([0x3c, 0x73, 0x76]));
+    expect(await reportPhotoLinkAction({ photoId: PHOTO })).toEqual({
+      success: false,
+      error: 'photo_invalid',
+    });
+    expect(m.head).toHaveBeenLastCalledWith('report-photos', path, 3);
+    expect(m.sign).not.toHaveBeenCalled();
+    m.head.mockResolvedValueOnce('refused');
+    expect(await reportPhotoLinkAction({ photoId: PHOTO })).toEqual({ success: true, data: { url: null } });
+    expect(m.sign).not.toHaveBeenCalled();
+    m.head.mockResolvedValueOnce('failed');
+    expect(await reportPhotoLinkAction({ photoId: PHOTO })).toEqual({
+      success: false,
+      error: 'action_failed',
+    });
+    expect(m.sign).not.toHaveBeenCalled();
+  });
+
   it('parses the queue and the detail strictly', async () => {
     m.rpc.mockResolvedValue({ data: { rows: [], total: 0 }, error: null });
     expect(await loadReports('open', 1)).toEqual({ rows: [], total: 0 });

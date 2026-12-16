@@ -36,7 +36,7 @@ export const signOut = guardedAction(
  * reaches no Sentry report.
  */
 export const updateAccount = guardedAction(
-  { name: 'updateAccount', access: 'any_role', schema: z.object({ fullName: FullNameSchema }) },
+  { name: 'updateAccount', access: 'any_role', schema: z.strictObject({ fullName: FullNameSchema }) },
   async ({ fullName }, user) => {
     const before = user.role === 'provider' ? await getOwnStatus(user.id) : null;
     try {
@@ -54,7 +54,7 @@ export const updateAccount = guardedAction(
 
 /** Contact only, never a way in. Nothing is sent to it until position 13 confirms it (AC-32). */
 export const updateEmail = guardedAction(
-  { name: 'updateEmail', access: 'any_role', schema: z.object({ email: ContactEmailSchema }) },
+  { name: 'updateEmail', access: 'any_role', schema: z.strictObject({ email: ContactEmailSchema }) },
   async ({ email }, user) => {
     await updateProfile(user.id, { email });
     return { done: true };
@@ -66,7 +66,7 @@ export const setNotificationPreference = guardedAction(
   {
     name: 'setNotificationPreference',
     access: 'any_role',
-    schema: z.object({ topic: z.enum(TOPICS), enabled: z.boolean() }),
+    schema: z.strictObject({ topic: z.enum(TOPICS), enabled: z.boolean() }),
   },
   async ({ topic, enabled }, user) => {
     await savePreference(user.id, topic, enabled);
@@ -76,7 +76,7 @@ export const setNotificationPreference = guardedAction(
 
 /** The language wins over the cookie from here on: `/continue` follows it after each sign in (AC-10). */
 export const updateLocale = guardedAction(
-  { name: 'updateLocale', access: 'any_role', schema: z.object({ locale: LocaleSchema }) },
+  { name: 'updateLocale', access: 'any_role', schema: z.strictObject({ locale: LocaleSchema }) },
   async ({ locale }, user) => {
     await updateProfile(user.id, { locale });
     return { done: true };
@@ -107,7 +107,7 @@ export const requestEmailConfirmation = guardedAction(
 const CONFIRM_CODES = ['invalid_link', 'link_expired', 'link_used'] as const;
 
 export const confirmEmail = guardedAction(
-  { name: 'confirmEmail', access: 'any_role', schema: z.object({ token: z.string().max(100) }) },
+  { name: 'confirmEmail', access: 'any_role', schema: z.strictObject({ token: z.string().max(100) }) },
   async ({ token }) => {
     const parsed = ConfirmTokenSchema.safeParse(token);
     if (!parsed.success) return fail('invalid_link');
