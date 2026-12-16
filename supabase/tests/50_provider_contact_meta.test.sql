@@ -58,7 +58,8 @@ ALTER TABLE public.applications DISABLE TRIGGER applications_guard;
 UPDATE public.applications SET status = 'SELECTED', provider_fee_amount = 5000, provider_fee_kind = 'fixed' WHERE id = pg_temp.u('b1');
 ALTER TABLE public.applications ENABLE TRIGGER applications_guard;
 ALTER TABLE public.requests DISABLE TRIGGER USER;
-UPDATE public.requests SET status = 'SELECTED' WHERE id = pg_temp.u('e1');
+UPDATE public.requests SET status = 'SELECTED', selected_application_id = pg_temp.u('b1'), selected_at = now(),
+       payment_deadline = now() + interval '1 day' WHERE id = pg_temp.u('e1');
 ALTER TABLE public.requests ENABLE TRIGGER USER;
 
 -- ── the calls ──────────────────────────────────────────────────────────────
