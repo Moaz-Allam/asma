@@ -625,6 +625,9 @@ SELECT set_eq(
             ('public.admin_agreements(text, uuid)'),
             ('public.admin_agreement_link(uuid)'),
             ('public.admin_rerender_agreement(uuid)'),
+            -- Spec 0011-21: the rail's flag count and the street line view count (R21).
+            ('public.admin_flags_open_count()'),
+            ('public.admin_address_views_last_hour()'),
             ('public.provider_jobs(text, timestamp with time zone, uuid)'),
             -- Spec 0011-15: the provider's own jobs and fees history, read only.
             ('public.provider_history(date)'),

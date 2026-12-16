@@ -10,7 +10,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(24);
+SELECT plan(25);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -33,9 +33,12 @@ VALUES (pg_temp.u('ad'), 'test.row', 'tests', '47', 'TR');
 CREATE FUNCTION pg_temp.call_as(p_user text, p_aal text, p_sql text) RETURNS text LANGUAGE plpgsql AS $$
 DECLARE
   v text;
-  v_claims jsonb := jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated');
+  v_claims jsonb;
 BEGIN
-  IF p_aal <> 'none' THEN
+  IF p_user <> 'anon' THEN
+    v_claims := jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated');
+  END IF;
+  IF p_user <> 'anon' AND p_aal <> 'none' THEN
     v_claims := v_claims || jsonb_build_object('aal', p_aal);
   END IF;
   PERFORM set_config('request.jwt.claims',
@@ -75,6 +78,8 @@ BEGIN
       JOIN pg_namespace n ON n.oid = p.pronamespace
      WHERE n.nspname = 'public'
        AND p.proname LIKE 'admin\_%'
+       -- A storage read check: it answers false, never raises; tested on its own below.
+       AND p.proname <> 'admin_may_read'
        AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
   LOOP
     v_sql := format('SELECT public.%I(%s)::text', f.proname, coalesce(f.args, ''));
@@ -90,6 +95,8 @@ SELECT ok((SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.prona
           'the admin function sweep covers the admin functions (25 or more)');
 SELECT is_empty($$ SELECT * FROM pg_temp.admin_functions_not_refusing() $$,
                 'every admin_* function refuses an aal1 admin with forbidden');
+SELECT is(pg_temp.call_as('ad', 'aal1', 'SELECT public.admin_may_read(NULL::uuid, NULL::text)::text'), 'false',
+          'admin_may_read answers false to an aal1 admin, so no admin document link is signed');
 SELECT is(pg_temp.call_as('ad', 'aal1', 'SELECT public.handle_report(NULL::uuid, NULL::text, NULL::text, NULL::uuid, NULL::text)::text'), 'forbidden',
           'handle_report refuses an aal1 admin');
 SELECT is(pg_temp.call_as('ad', 'aal1', 'SELECT public.publish_pricing_formula(NULL::uuid, NULL::integer, NULL::bigint, NULL::jsonb)::text'), 'forbidden',

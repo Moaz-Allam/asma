@@ -77,9 +77,9 @@ SELECT extensions.dblink_connect('b', pg_temp.conn());
 
 -- ── two tabs take the cap's last slot at once: one wins (AC-7) ───────────────
 SELECT extensions.dblink_exec('a', $$ SET ROLE authenticated $$);
-SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c1"}' $$);
+SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c1", "aal": "aal2"}' $$);
 SELECT extensions.dblink_exec('b', $$ SET ROLE authenticated $$);
-SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c1"}' $$);
+SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c1", "aal": "aal2"}' $$);
 SELECT count(*) FROM generate_series(9, 12) h,
   LATERAL extensions.dblink('a', pg_temp.post_sql(gen_random_uuid()::text, h)) AS t(r text);
 SELECT extensions.dblink_exec('a', 'BEGIN');
@@ -99,9 +99,9 @@ SELECT is(
 
 -- ── a double tap: the same client key from two sessions (AC-12) ──────────────
 SELECT extensions.dblink_exec('a', $$ SET ROLE authenticated $$);
-SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c2"}' $$);
+SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c2", "aal": "aal2"}' $$);
 SELECT extensions.dblink_exec('b', $$ SET ROLE authenticated $$);
-SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c2"}' $$);
+SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c2", "aal": "aal2"}' $$);
 SELECT extensions.dblink_exec('a', 'BEGIN');
 CREATE TEMP TABLE tap_a AS
   SELECT r::jsonb AS r FROM extensions.dblink('a', pg_temp.post_sql('00000000-0000-0000-0000-0000001300f1', 10)) AS t(r text);
@@ -121,9 +121,9 @@ SELECT extensions.dblink_exec(pg_temp.conn(), $$
   INSERT INTO public.quote_counters (user_id, region, window_start, count)
   VALUES ('00000000-0000-0000-0000-0000001300c3', 'TR', now(), 59) $$);
 SELECT extensions.dblink_exec('a', $$ SET ROLE authenticated $$);
-SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c3"}' $$);
+SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c3", "aal": "aal2"}' $$);
 SELECT extensions.dblink_exec('b', $$ SET ROLE authenticated $$);
-SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c3"}' $$);
+SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001300c3", "aal": "aal2"}' $$);
 SELECT extensions.dblink_exec('a', 'BEGIN');
 SELECT is((SELECT r FROM extensions.dblink('a', $$ SELECT public.quote_request('00000000-0000-0000-0000-000000130051',
              '00000000-0000-0000-0000-000000130021', NULL, '{}')::text $$) AS t(r text))::jsonb ->> 'status',
