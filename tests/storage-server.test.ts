@@ -72,21 +72,50 @@ describe('firstBytes (R19)', () => {
     }
   });
 
-  it('answers null when Storage refuses the link, the read fails or throws', async () => {
-    m.sign.mockResolvedValueOnce({ data: null, error: { message: 'Object not found' } });
-    await expect(firstBytes('report-photos', 'TR/a/b.jpg', 3)).resolves.toBeNull();
+  it('reads only the first bytes when Storage ignores the Range header and sends the whole object', async () => {
     m.sign.mockResolvedValue({ data: { signedUrl: 'https://storage.test/sign/x' }, error: null });
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled += 1;
+        if (pulled > 50) return controller.close();
+        controller.enqueue(new Uint8Array(1024).fill(pulled === 1 ? 0xff : 0));
+      },
+    });
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response('no', { status: 400 })),
+      vi.fn(async () => new Response(body, { status: 200 })),
     );
     try {
-      await expect(firstBytes('report-photos', 'TR/a/b.jpg', 3)).resolves.toBeNull();
+      await expect(firstBytes('report-photos', 'TR/a/b.jpg', 3)).resolves.toEqual(
+        new Uint8Array([0xff, 0xff, 0xff]),
+      );
+      expect(pulled).toBeLessThan(5);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('answers refused for an unsigned link or a 4xx, failed for a 5xx or a throw', async () => {
+    m.sign.mockResolvedValueOnce({ data: null, error: { message: 'Object not found' } });
+    await expect(firstBytes('report-photos', 'TR/a/b.jpg', 3)).resolves.toBe('refused');
+    m.sign.mockResolvedValue({ data: { signedUrl: 'https://storage.test/sign/x' }, error: null });
+    try {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('no', { status: 400 })),
+      );
+      await expect(firstBytes('report-photos', 'TR/a/b.jpg', 3)).resolves.toBe('refused');
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response('down', { status: 503 })),
+      );
+      await expect(firstBytes('report-photos', 'TR/a/b.jpg', 3)).resolves.toBe('failed');
       vi.stubGlobal(
         'fetch',
         vi.fn(async () => Promise.reject(new Error('network'))),
       );
-      await expect(firstBytes('report-photos', 'TR/a/b.jpg', 3)).resolves.toBeNull();
+      await expect(firstBytes('report-photos', 'TR/a/b.jpg', 3)).resolves.toBe('failed');
     } finally {
       vi.unstubAllGlobals();
     }

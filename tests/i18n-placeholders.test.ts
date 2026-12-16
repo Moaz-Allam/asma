@@ -78,6 +78,11 @@ function icuArguments(message: string): string[] {
   return [...found].sort();
 }
 
+/** The rich text tags a message uses (`<b>`, `<link>`), which next-intl needs as functions at render time. */
+function richTags(message: string): string[] {
+  return [...new Set([...message.matchAll(/<\/?([A-Za-z][\w-]*)>/g)].map((match) => match[1] ?? ''))].sort();
+}
+
 describe('the ICU reader', () => {
   it('reads plain, typed and branching arguments, and skips # and quoted braces', () => {
     expect(icuArguments('Hello {name}')).toEqual(['name']);
@@ -86,26 +91,30 @@ describe('the ICU reader', () => {
     expect(icuArguments('{side, select, customer {Customer} other {Provider}}')).toEqual(['side']);
     expect(icuArguments("Don't worry, {name}")).toEqual(['name']);
     expect(icuArguments('No arguments here')).toEqual([]);
+    expect(richTags('Read the <link>terms</link> and <b>{name}</b>')).toEqual(['b', 'link']);
   });
 });
 
 describe('message placeholders (R23)', () => {
-  it('names the same arguments for every key in ar, tr and en', async () => {
+  it('names the same arguments and rich text tags for every key in ar, tr and en', async () => {
     const loaded = await Promise.all(
       LOCALES.map(async (locale) => {
         const tree = (await import(`../messages/${locale}.json`)).default as Tree;
         return [locale, new Map(flatten(tree))] as const;
       }),
     );
-    const reference = loaded.find(([locale]) => locale === 'en')?.[1] ?? new Map<string, string>();
+    // Every key of every locale; a key missing somewhere is tests/i18n.test.ts's to report, so it is skipped here.
+    const keys = new Set(loaded.flatMap(([, messages]) => [...messages.keys()]));
     const mismatches: string[] = [];
-    for (const [key, english] of reference) {
-      const want = icuArguments(english).join(',');
-      for (const [locale, messages] of loaded) {
+    for (const key of keys) {
+      const seen = loaded.flatMap(([locale, messages]) => {
         const value = messages.get(key);
-        if (value === undefined) continue; // a missing key is tests/i18n.test.ts's to report
-        const got = icuArguments(value).join(',');
-        if (got !== want) mismatches.push(`${locale} ${key}: {${got}} but en has {${want}}`);
+        return value === undefined
+          ? []
+          : [[locale, `{${icuArguments(value).join(',')}} <${richTags(value).join(',')}>`]];
+      });
+      if (new Set(seen.map(([, shape]) => shape)).size > 1) {
+        mismatches.push(`${key}: ${seen.map(([locale, shape]) => `${locale} ${shape}`).join(' / ')}`);
       }
     }
     expect(mismatches).toEqual([]);

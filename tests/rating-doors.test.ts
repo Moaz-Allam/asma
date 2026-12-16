@@ -34,7 +34,7 @@ const files = SOURCES.flatMap((dir) => walk(join(ROOT, dir)))
 
 describe('the rating doors (R23)', () => {
   it.each(Object.entries(DOORS))('calls %s only from %s', (fn, door) => {
-    const call = new RegExp(`(?:\\bcall|\\.rpc)\\(\\s*['"\`]${fn}['"\`]`);
+    const call = new RegExp(`(?:\\bcall|\\.rpc)\\s*(?:<[^>]*>)?\\(\\s*['"\`]${fn}['"\`]`);
     const callers = files.filter(({ text }) => call.test(text)).map(({ path }) => path);
     expect(callers).toEqual([door]);
   });

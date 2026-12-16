@@ -34,22 +34,40 @@ export const FIRST_BYTES_TIMEOUT_MS = 5_000;
 
 /**
  * The first `count` bytes of an object, read as the signed in user through a 60 second signed link and a Range
- * request (R19: the server checks what a file really is, not the type the browser declared). Null when Storage
- * refuses, the read fails or it takes longer than 5 seconds. The link is never logged.
+ * request (R19: the server checks what a file really is, not the type the browser declared). Only `count` bytes are
+ * ever read, even when Storage ignores the Range header. `refused` when Storage will not sign the link or answers
+ * 4xx (no such object, or not the caller's); `failed` on a 5xx, a network error or after 5 seconds, so a caller can
+ * tell a retry from a refusal. The link is never logged.
  */
-export async function firstBytes(bucket: Bucket, path: string, count: number): Promise<Uint8Array | null> {
+export async function firstBytes(
+  bucket: Bucket,
+  path: string,
+  count: number,
+): Promise<Uint8Array | 'refused' | 'failed'> {
   const link = await signedLink(bucket, path, 60);
-  if (!link) return null;
+  if (!link) return 'refused';
   try {
     const response = await fetch(link, {
       headers: { Range: `bytes=0-${count - 1}` },
       cache: 'no-store',
       signal: AbortSignal.timeout(FIRST_BYTES_TIMEOUT_MS),
     });
-    if (!response.ok) return null;
-    return new Uint8Array(await response.arrayBuffer()).slice(0, count);
+    if (response.status >= 400 && response.status < 500) return 'refused';
+    if (!response.ok || !response.body) return 'failed';
+    const reader = response.body.getReader();
+    const bytes = new Uint8Array(count);
+    let filled = 0;
+    while (filled < count) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const take = value.subarray(0, count - filled);
+      bytes.set(take, filled);
+      filled += take.length;
+    }
+    await reader.cancel().catch(() => undefined);
+    return bytes.slice(0, filled);
   } catch {
-    return null;
+    return 'failed';
   }
 }
 
