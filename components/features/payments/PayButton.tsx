@@ -75,6 +75,7 @@ export function PayButton({ target, label }: { target: PayTarget; label: string 
     <div className="flex flex-col gap-3">
       <AgreementCheckbox
         version={target.agreementVersion}
+        payer={target.kind === 'commission' ? 'customer' : 'provider'}
         checked={accepted}
         onCheckedChange={(value) => {
           setAccepted(value);
