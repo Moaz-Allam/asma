@@ -1,4 +1,4 @@
--- Position 08b, spec 0011-08b (D234, D236): the real iyzico driver's two database needs.
+-- Position 08b, spec 0011-08b (D234, D237): the real iyzico driver's two database needs.
 --
 -- 1. checkout_context, replaced: adds the payer's sign in phone (profiles.phone, E.164, fixed since 01b), which the
 --    card page request sends as buyer.gsmNumber (O-2). Read by the relay only (service_role); the relay never logs it.
