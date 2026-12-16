@@ -155,7 +155,8 @@
     "revenue": "Revenue",
     "quality": "Quality",
     "agreements": "Agreements",
-    "skipToContent": "Skip to main content"
+    "skipToContent": "Skip to main content",
+    "security": "Two-step sign in"
   },
   "Login": {
     "title": "Welcome",
@@ -2939,6 +2940,37 @@
       "reason": "Why you need it (kept in the audit log)",
       "none": "No address given.",
       "pin": "Pin"
+    }
+  },
+  "AdminSecurity": {
+    "title": "Two-step sign in",
+    "codeLabel": "Six digit code from the app",
+    "submit": "Continue",
+    "submitting": "Checking…",
+    "enrol": {
+      "intro": "Admin pages need a second step: a code from an authenticator app on your phone. Set it up once; you will be asked for a code each time you sign in.",
+      "start": "Set up an authenticator app",
+      "starting": "Preparing…",
+      "scan": "Scan this code with your authenticator app (Google Authenticator, Microsoft Authenticator, 1Password or similar).",
+      "qrAlt": "QR code for your authenticator app",
+      "manual": "Or type this key into the app by hand:"
+    },
+    "verify": {
+      "intro": "Type the six digit code your authenticator app shows for Aldebyani."
+    },
+    "done": {
+      "intro": "Two-step sign in is on for your account.",
+      "since": "Your authenticator app has been set up since {date}.",
+      "on": "Your authenticator app is set up.",
+      "lost": "Lost your phone? Ask the owner to reset your second step by the recovery runbook; there is no button for it here."
+    },
+    "errors": {
+      "invalid_code": "That code is wrong or has expired. Type the newest code from the app.",
+      "no_factor": "No authenticator app is set up yet. Reload the page to set one up.",
+      "already_enrolled": "An authenticator app is already set up. Reload the page.",
+      "validation_failed": "Type the six digits the app shows.",
+      "unauthorized": "Your session has ended. Sign in again.",
+      "action_failed": "Something went wrong. Try again in a moment."
     }
   }
 }

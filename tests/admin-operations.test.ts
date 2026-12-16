@@ -10,12 +10,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({
   rpc: vi.fn(),
   report: vi.fn(),
+  alert: vi.fn(),
   revalidate: vi.fn(),
   role: { current: 'admin' as 'provider' | 'customer' | 'admin' | null },
 }));
 
 vi.mock('@/lib/db/server', () => ({ createSupabaseServer: vi.fn(async () => ({ rpc: m.rpc })) }));
 vi.mock('@/lib/observability/server', () => ({ reportServerError: m.report }));
+vi.mock('@/lib/observability/alert', () => ({ raiseAlert: m.alert }));
 vi.mock('@/lib/observability/log', () => ({ log: { warn: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('next/cache', () => ({ revalidatePath: m.revalidate }));
 vi.mock('@/lib/auth/session', async (original) => {
@@ -43,6 +45,8 @@ import {
   extendDeadline,
   listFlags,
   listRequests,
+  ADDRESS_VIEWS_ALERT_AT,
+  openFlagsCount,
   showAddress,
 } from '@/lib/admin-requests';
 import { adminMayCancel, extendableDeadline } from '@/lib/admin-requests/constants';
@@ -51,6 +55,7 @@ import { loadRevenue, revenueCsv, revenueFileName } from '@/lib/admin-revenue';
 import { formatMinorFixed } from '@/lib/money/parse';
 
 const REQUEST = '00000000-0000-4000-8000-0000000000d1';
+const ADMIN_ID = '00000000-0000-4000-8000-0000000000b1';
 const FLAG = '00000000-0000-4000-8000-0000000000c1';
 const AT = '2026-11-20T09:00:00.123456+00:00';
 const refuse = (message: string) => ({ data: null, error: { message, code: 'P0001', hint: null } });
@@ -89,6 +94,7 @@ const REPORT = { from: '2026-11-01', to: '2026-11-20', grain: 'day', rows: [REVE
 beforeEach(() => {
   m.rpc.mockReset();
   m.report.mockReset();
+  m.alert.mockReset();
   m.revalidate.mockReset();
   m.role.current = 'admin';
 });
@@ -235,8 +241,10 @@ describe('lib/admin-requests (R-11)', () => {
   );
 
   it('shows the line only from a strict answer', async () => {
-    m.rpc.mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' }));
-    expect(await showAddress({ requestId: REQUEST, reason: 'The provider is lost.' })).toEqual({
+    m.rpc.mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' })).mockResolvedValueOnce(ok(0));
+    expect(
+      await showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID }),
+    ).toEqual({
       ok: true,
       address: { line: 'Moda Cad. No 7' },
     });
@@ -255,18 +263,55 @@ describe('lib/admin-requests (R-11)', () => {
       lat: 40.98,
       lng: 29.03,
     };
-    m.rpc.mockResolvedValueOnce(ok(parts));
-    expect(await showAddress({ requestId: REQUEST, reason: 'The provider is lost.' })).toEqual({
+    m.rpc.mockResolvedValueOnce(ok(parts)).mockResolvedValueOnce(ok(0));
+    expect(
+      await showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID }),
+    ).toEqual({
       ok: true,
       address: parts,
     });
     m.rpc.mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7', phone: '+90' }));
-    await expect(showAddress({ requestId: REQUEST, reason: 'The provider is lost.' })).rejects.toThrow();
+    await expect(
+      showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID }),
+    ).rejects.toThrow();
     m.rpc.mockResolvedValueOnce(refuse('not_available'));
-    expect(await showAddress({ requestId: REQUEST, reason: 'The provider is lost.' })).toEqual({
+    expect(
+      await showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID }),
+    ).toEqual({
       ok: false,
       code: 'not_available',
     });
+  });
+
+  it('alerts once an admin opens many street lines in an hour (R21 I-1)', async () => {
+    m.rpc
+      .mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' }))
+      .mockResolvedValueOnce(ok(ADDRESS_VIEWS_ALERT_AT - 1));
+    await showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID });
+    expect(m.alert).not.toHaveBeenCalled();
+    m.rpc
+      .mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' }))
+      .mockResolvedValueOnce(ok(ADDRESS_VIEWS_ALERT_AT));
+    await showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID });
+    expect(m.rpc).toHaveBeenLastCalledWith('admin_address_views_last_hour', {});
+    expect(m.alert).toHaveBeenCalledWith('address_views_high', { recordId: ADMIN_ID });
+    // A failed count never stops the view; it is reported.
+    m.rpc.mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' })).mockRejectedValueOnce(new Error('down'));
+    expect(
+      await showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID }),
+    ).toEqual({
+      ok: true,
+      address: { line: 'Moda Cad. No 7' },
+    });
+    expect(m.report).toHaveBeenCalledWith('adminAddressViews', expect.any(Error));
+  });
+
+  it('reads the open flag count for the rail (R21 F2)', async () => {
+    m.rpc.mockResolvedValueOnce(ok(3));
+    expect(await openFlagsCount()).toBe(3);
+    expect(m.rpc).toHaveBeenCalledWith('admin_flags_open_count', {});
+    m.rpc.mockResolvedValueOnce(ok(-1));
+    await expect(openFlagsCount()).rejects.toThrow();
   });
 
   it('lists and clears flags', async () => {
@@ -327,12 +372,16 @@ describe('the actions (AC-9)', () => {
   });
 
   it('return the line to the caller without revalidating anything', async () => {
-    m.rpc.mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' }));
+    m.rpc
+      .mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' }))
+      .mockResolvedValueOnce(ok(ADDRESS_VIEWS_ALERT_AT));
     expect(await adminShowAddressAction({ requestId: REQUEST, reason: 'The provider is lost.' })).toEqual({
       success: true,
       data: { address: { line: 'Moda Cad. No 7' } },
     });
     expect(m.revalidate).not.toHaveBeenCalled();
+    // R21 I-1: the alert names the signed in admin.
+    expect(m.alert).toHaveBeenCalledWith('address_views_high', { recordId: ADMIN_ID });
   });
 
   it('pass a mapped refusal through as its code', async () => {

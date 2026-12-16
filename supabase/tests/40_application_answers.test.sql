@@ -71,7 +71,7 @@ SELECT pg_temp.req(1, '51'), pg_temp.req(2, '51'), pg_temp.req(3, '51'), pg_temp
        pg_temp.req(5, '52'), pg_temp.req(6, '52');
 
 CREATE FUNCTION pg_temp.as_user(p text) RETURNS text LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p), 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p), 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 CREATE FUNCTION pg_temp.err(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN
   EXECUTE p_sql;

@@ -83,7 +83,10 @@ export type AlertReason =
   | 'quality_settings_invalid'
   // R18 (security review of 13): a region's emails_enabled is on, but the deployment's EMAIL_DRIVER is `off`, so
   // every mail there ends unsent. Raised at most once per relay run. The record is `email`.
-  | 'email_driver_off';
+  | 'email_driver_off'
+  // R21 I-1 (security review of 16): one admin opened more street lines in the last hour than
+  // ADDRESS_VIEWS_ALERT_AT in lib/admin-requests. The record is the admin's user id (an internal id).
+  | 'address_views_high';
 
 export type AlertCause = 'error' | 'missing' | 'not_boolean' | 'timeout';
 

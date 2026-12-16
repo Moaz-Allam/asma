@@ -8,6 +8,7 @@ import {
   FileText,
   Flag,
   History,
+  KeyRound,
   LayoutDashboard,
   LayoutList,
   List,
@@ -43,6 +44,7 @@ const ICONS: Readonly<Record<MenuItem['key'], LucideIcon>> = {
   quality: ShieldCheck,
   agreements: FileText,
   history: History,
+  security: KeyRound,
 };
 
 /**

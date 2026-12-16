@@ -138,7 +138,7 @@ RESET ROLE;
 
 -- ── complete_onboarding: refusals (AC-3, AC-8) ───────────────────────────────
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 
 SELECT throws_ok($$ SELECT public.complete_onboarding('admin', 'Ayşe Yılmaz', 'tr', true) $$, 'P0001', 'validation_failed', 'admin cannot be chosen');
 SELECT throws_ok($$ SELECT public.complete_onboarding('customer', 'Ayşe Yılmaz', 'tr', false) $$, 'P0001', 'validation_failed', 'the statement must be ticked');
@@ -146,21 +146,21 @@ SELECT throws_ok($$ SELECT public.complete_onboarding('customer', 'Ayşe Yılmaz
 SELECT throws_ok($$ SELECT public.complete_onboarding('customer', ' A ', 'tr', true) $$, 'P0001', 'validation_failed', 'a name of one character after trim is refused');
 SELECT throws_ok($$ SELECT public.complete_onboarding('customer', 'Ayşe Yılmaz', 'de', true) $$, 'P0001', 'validation_failed', 'an unknown locale is refused');
 
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a3", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a3", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT throws_ok($$ SELECT public.complete_onboarding('customer', 'Ayşe Yılmaz', 'tr', true) $$, 'P0001', 'phone_not_eligible', 'an unconfirmed phone is refused');
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a4", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a4", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT throws_ok($$ SELECT public.complete_onboarding('customer', 'Ayşe Yılmaz', 'tr', true) $$, 'P0001', 'phone_not_eligible', 'a phone of an inactive region is refused, with the hook off');
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a5", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a5", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT throws_ok($$ SELECT public.complete_onboarding('customer', 'Ayşe Yılmaz', 'tr', true) $$, 'P0001', 'phone_not_eligible', 'a foreign phone is refused, with the hook off');
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a6", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a6", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT throws_ok($$ SELECT public.complete_onboarding('customer', 'Ayşe Yılmaz', 'tr', true) $$, 'P0001', 'phone_not_eligible', 'a landline is refused, with the hook off');
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a8", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a8", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT throws_ok($$ SELECT public.complete_onboarding('customer', 'Ayşe Yılmaz', 'tr', true) $$, 'P0001', 'phone_not_eligible', 'a user with no phone is refused');
 RESET ROLE;
 
 -- ── complete_onboarding: the one transaction (AC-8, AC-20) ───────────────────
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT is(
   public.complete_onboarding('customer', '  Ayşe Yılmaz  ', 'tr', true),
   '{"role": "customer", "region": "TR", "created": true}'::jsonb,
@@ -203,7 +203,7 @@ SELECT is(
 
 -- A second account, a provider.
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT is(
   public.complete_onboarding('provider', 'Mehmet Demir', 'ar', true),
   '{"role": "provider", "region": "TR", "created": true}'::jsonb,
@@ -225,13 +225,13 @@ UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"role": "custom
 INSERT INTO auth.users (id, aud, role, phone, phone_confirmed_at)
 VALUES ('00000000-0000-0000-0000-0000000000c1', 'authenticated', 'authenticated', '905551110096', now());
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000c1", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT throws_ok($$ SELECT public.complete_onboarding('customer', 'Yeni Kişi', 'tr', true) $$, 'P0001', 'phone_taken', 'a number still held by a profile is refused');
 RESET ROLE;
 
 -- The admin fixture is promoted for the RLS checks below (AC-16).
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a7", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a7", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT public.complete_onboarding('customer', 'Yönetici Bir', 'tr', true);
 RESET ROLE;
 SET LOCAL request.jwt.claims = '';  -- the SQL editor carries no session
@@ -275,7 +275,7 @@ RESET ROLE;
 
 -- ── a user sees only their own rows (AC-14) ──────────────────────────────────
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "app_metadata": {"role": "provider"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "provider"}}';
 SELECT results_eq(
   $$ SELECT id FROM public.profiles $$,
   $$ VALUES ('00000000-0000-0000-0000-0000000000a2'::uuid) $$,
@@ -318,7 +318,7 @@ SELECT is(
 
 -- ── a name change is audited by the database, even from a direct API call (AC-15) ──
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "app_metadata": {"role": "provider"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "provider"}}';
 UPDATE public.profiles SET full_name = 'Mehmet Yeni' WHERE id = auth.uid();
 UPDATE public.profiles SET locale = 'en' WHERE id = auth.uid();
 RESET ROLE;
@@ -362,7 +362,7 @@ RESET ROLE;
 
 -- ── an admin reads across users (AC-14, D15) ─────────────────────────────────
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a7", "role": "authenticated", "app_metadata": {"role": "admin"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a7", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "admin"}}';
 SELECT is((SELECT count(*)::int FROM public.profiles WHERE id IN ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000a7')), 3, 'an admin reads every profile');
 SELECT is((SELECT count(*)::int FROM public.terms_acceptances WHERE user_id IN ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000a7')), 3, 'an admin reads every acceptance');
 SELECT cmp_ok((SELECT count(*)::int FROM public.audit_log), '>=', 5, 'an admin reads the audit log');
@@ -370,7 +370,7 @@ RESET ROLE;
 
 -- A forged claim in user_metadata means nothing: the policy reads app_metadata.
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "app_metadata": {"role": "provider"}, "user_metadata": {"role": "admin"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "provider"}, "user_metadata": {"role": "admin"}}';
 SELECT is((SELECT count(*)::int FROM public.profiles), 1, 'user_metadata cannot grant admin');
 RESET ROLE;
 

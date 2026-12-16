@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({
   getUser: vi.fn(),
+  getClaims: vi.fn(),
   signOut: vi.fn(),
   refreshSession: vi.fn(),
   redirect: vi.fn((target: unknown) => {
@@ -16,7 +17,12 @@ const auth = vi.hoisted(() => ({
 
 vi.mock('@/lib/db/server', () => ({
   createSupabaseServer: async () => ({
-    auth: { getUser: auth.getUser, signOut: auth.signOut, refreshSession: auth.refreshSession },
+    auth: {
+      getUser: auth.getUser,
+      getClaims: auth.getClaims,
+      signOut: auth.signOut,
+      refreshSession: auth.refreshSession,
+    },
   }),
 }));
 vi.mock('@/lib/i18n/navigation', () => ({ redirect: auth.redirect }));
@@ -25,22 +31,39 @@ vi.mock('next-intl/server', () => ({ getLocale: async () => 'tr' }));
 import {
   AuthRefusal,
   getSessionUser,
+  guardAdminSecurity,
   guardPage,
+  requireAdminFirstStep,
   requireRole,
   requireUser,
   signOutHere,
 } from '@/lib/auth/session';
 
-function asUser(appMetadata: Record<string, unknown> | null) {
+function asUser(
+  appMetadata: Record<string, unknown> | null,
+  factors?: { factor_type: string; status: string }[],
+) {
   auth.getUser.mockResolvedValue(
     appMetadata === null
       ? { data: { user: null }, error: new Error('no session') }
-      : { data: { user: { id: 'u1', app_metadata: appMetadata } }, error: null },
+      : { data: { user: { id: 'u1', app_metadata: appMetadata, factors } }, error: null },
   );
+}
+
+const APP = [{ factor_type: 'totp', status: 'verified' }];
+
+/** An admin at the given level: no factor (`enrol`), or an app factor and an `aal1` or `aal2` token. */
+function asAdmin(level: 'enrol' | 'aal1' | 'aal2') {
+  asUser({ role: 'admin', region: 'TR' }, level === 'enrol' ? [] : APP);
+  auth.getClaims.mockResolvedValue({
+    data: { claims: { aal: level === 'aal2' ? 'aal2' : 'aal1' } },
+    error: null,
+  });
 }
 
 beforeEach(() => {
   auth.getUser.mockReset();
+  auth.getClaims.mockReset();
   auth.redirect.mockClear();
 });
 
@@ -53,6 +76,7 @@ describe('getSessionUser', () => {
       region: 'TR',
       hasPassword: false,
       passwordChangedAt: null,
+      secondStep: 'not_needed',
     });
   });
 
@@ -64,6 +88,7 @@ describe('getSessionUser', () => {
       region: null,
       hasPassword: false,
       passwordChangedAt: null,
+      secondStep: 'not_needed',
     });
   });
 
@@ -75,6 +100,7 @@ describe('getSessionUser', () => {
       region: null,
       hasPassword: false,
       passwordChangedAt: null,
+      secondStep: 'not_needed',
     });
   });
 
@@ -154,6 +180,72 @@ describe('guardPage', () => {
     asUser({ role: 'provider', region: 'TR' });
     await expect(guardPage(['provider'])).resolves.toMatchObject({ id: 'u1', role: 'provider' });
     expect(auth.redirect).not.toHaveBeenCalled();
+  });
+});
+
+describe('the admin second step (spec 0011-21 AC-1)', () => {
+  it('reads where an admin stands from the factors and the verified token', async () => {
+    asAdmin('enrol');
+    expect(await requireUser()).toMatchObject({ secondStep: 'enrol' });
+    asAdmin('aal1');
+    expect(await requireUser()).toMatchObject({ secondStep: 'verify' });
+    asAdmin('aal2');
+    expect(await requireUser()).toMatchObject({ secondStep: 'done' });
+  });
+
+  it('counts an unverified factor as none, and a failed claim read as aal1', async () => {
+    asUser({ role: 'admin', region: 'TR' }, [{ factor_type: 'totp', status: 'unverified' }]);
+    expect(await requireUser()).toMatchObject({ secondStep: 'enrol' });
+    asUser({ role: 'admin', region: 'TR' }, APP);
+    auth.getClaims.mockResolvedValue({ data: null, error: new Error('bad token') });
+    expect(await requireUser()).toMatchObject({ secondStep: 'verify' });
+  });
+
+  it('never reads the claims of a user who is not an admin', async () => {
+    asUser({ role: 'customer', region: 'TR' }, APP);
+    expect(await requireUser()).toMatchObject({ secondStep: 'not_needed' });
+    expect(auth.getClaims).not.toHaveBeenCalled();
+  });
+
+  it('refuses an admin action before the second step, and passes one after it', async () => {
+    asAdmin('aal1');
+    await expect(requireRole('admin')).rejects.toMatchObject({ code: 'second_step_required' });
+    await expect(requireRole('customer', 'admin')).rejects.toMatchObject({ code: 'second_step_required' });
+    await expect(requireAdminFirstStep()).resolves.toMatchObject({ role: 'admin' });
+    asAdmin('aal2');
+    await expect(requireRole('admin')).resolves.toMatchObject({ role: 'admin', secondStep: 'done' });
+  });
+
+  it('lets an aal1 admin reach only what names no role (their own account)', async () => {
+    asAdmin('aal1');
+    await expect(requireRole()).resolves.toMatchObject({ role: 'admin' });
+  });
+
+  it('sends an admin page visitor without the second step to /admin/security', async () => {
+    asAdmin('enrol');
+    await expect(guardPage(['admin'])).rejects.toThrow(/redirect/);
+    expect(auth.redirect).toHaveBeenCalledWith({ href: '/admin/security', locale: 'tr' });
+    auth.redirect.mockClear();
+    asAdmin('aal1');
+    await expect(guardPage(['customer', 'admin'])).rejects.toThrow(/redirect/);
+    expect(auth.redirect).toHaveBeenCalledWith({ href: '/admin/security', locale: 'tr' });
+  });
+
+  it('opens admin pages after the second step, and the account pages before it', async () => {
+    asAdmin('aal2');
+    await expect(guardPage(['admin'])).resolves.toMatchObject({ role: 'admin' });
+    asAdmin('aal1');
+    await expect(guardPage('any')).resolves.toMatchObject({ role: 'admin' });
+    expect(auth.redirect).not.toHaveBeenCalled();
+  });
+
+  it('opens /admin/security to an admin at any level and to no one else', async () => {
+    asAdmin('aal1');
+    await expect(guardAdminSecurity()).resolves.toMatchObject({ role: 'admin' });
+    asUser({ role: 'provider', region: 'TR' });
+    await expect(guardAdminSecurity()).rejects.toThrow(/redirect/);
+    expect(auth.redirect).toHaveBeenCalledWith({ href: '/provider', locale: 'tr' });
+    await expect(requireAdminFirstStep()).rejects.toMatchObject({ code: 'forbidden' });
   });
 });
 

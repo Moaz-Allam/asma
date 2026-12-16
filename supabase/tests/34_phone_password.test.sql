@@ -168,7 +168,7 @@ SELECT ok(pg_temp.meta('01') -> 'has_password' = 'true'::jsonb AND pg_temp.meta(
 UPDATE auth.users SET raw_app_meta_data = raw_app_meta_data || '{"password_changed_at": "2026-01-02T09:00:00+00:00"}'
  WHERE id = pg_temp.u('03');
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000340003", "role": "authenticated"}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000340003", "role": "authenticated", "aal": "aal2"}';
 SELECT lives_ok($$ SELECT public.complete_onboarding('customer', 'Yeni Kişi', 'tr', true) $$, 'p3 onboards');
 RESET ROLE;
 SELECT ok(pg_temp.meta('03') ->> 'role' = 'customer' AND pg_temp.meta('03') ->> 'password_changed_at' = '2026-01-02T09:00:00+00:00',
@@ -202,7 +202,7 @@ SELECT lives_ok($$ UPDATE auth.users SET phone = '905559340005' WHERE id = pg_te
 
 -- ── no API role writes auth.users ────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000340001", "role": "authenticated"}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000340001", "role": "authenticated", "aal": "aal2"}';
 SELECT throws_ok($$ UPDATE auth.users SET raw_app_meta_data = '{"has_password": true}' WHERE id = auth.uid() $$,
   '42501', NULL, 'a signed in user cannot write app_metadata');
 RESET ROLE;

@@ -76,7 +76,7 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_role = 'anon' THEN '{"role": "anon"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', p_role);
   BEGIN
     EXECUTE p_sql;

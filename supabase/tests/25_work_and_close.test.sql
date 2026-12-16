@@ -47,7 +47,7 @@ CREATE FUNCTION pg_temp.money_sum() RETURNS text LANGUAGE sql STABLE AS $$
           || coalesce((SELECT string_agg(o::text, '|' ORDER BY o.id) FROM public.outbox_events o), '')) $$;
 
 CREATE FUNCTION pg_temp.as_user(p_user text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 -- A request of c1 starting in 3 days, chosen on a1 (a2 also applied), both fees 0, so UNLOCKED.
 CREATE FUNCTION pg_temp.req(p integer) RETURNS uuid LANGUAGE plpgsql AS $$
 BEGIN
@@ -81,7 +81,7 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_user = 'anon' THEN '{"role": "anon"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', CASE WHEN p_user = 'anon' THEN 'anon' ELSE 'authenticated' END);
   BEGIN
     EXECUTE p_sql INTO v;

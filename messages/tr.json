@@ -155,7 +155,8 @@
     "revenue": "Gelir",
     "quality": "Kalite",
     "agreements": "Sözleşmeler",
-    "skipToContent": "Ana içeriğe geç"
+    "skipToContent": "Ana içeriğe geç",
+    "security": "İki adımlı giriş"
   },
   "Login": {
     "title": "Hoş geldiniz",
@@ -2939,6 +2940,37 @@
       "reason": "Neden gerekiyor (denetim kaydında saklanır)",
       "none": "Adres girilmedi.",
       "pin": "İşaret"
+    }
+  },
+  "AdminSecurity": {
+    "title": "İki adımlı giriş",
+    "codeLabel": "Uygulamadaki altı haneli kod",
+    "submit": "Devam et",
+    "submitting": "Kontrol ediliyor…",
+    "enrol": {
+      "intro": "Yönetici sayfaları ikinci bir adım ister: telefonunuzdaki doğrulama uygulamasından bir kod. Bir kez kurun; her girişte sizden kod istenir.",
+      "start": "Doğrulama uygulaması kur",
+      "starting": "Hazırlanıyor…",
+      "scan": "Bu kodu doğrulama uygulamanızla tarayın (Google Authenticator, Microsoft Authenticator, 1Password veya benzeri).",
+      "qrAlt": "Doğrulama uygulamanız için QR kod",
+      "manual": "Ya da bu anahtarı uygulamaya elle yazın:"
+    },
+    "verify": {
+      "intro": "Doğrulama uygulamanızın Aldebyani için gösterdiği altı haneli kodu yazın."
+    },
+    "done": {
+      "intro": "Hesabınızda iki adımlı giriş açık.",
+      "since": "Doğrulama uygulamanız {date} tarihinden beri kurulu.",
+      "on": "Doğrulama uygulamanız kurulu.",
+      "lost": "Telefonunuzu mu kaybettiniz? İkinci adımınızı kurtarma talimatına göre sıfırlaması için sahibine başvurun; burada bunun için bir düğme yoktur."
+    },
+    "errors": {
+      "invalid_code": "Kod yanlış ya da süresi dolmuş. Uygulamadaki en yeni kodu yazın.",
+      "no_factor": "Henüz doğrulama uygulaması kurulmadı. Kurmak için sayfayı yenileyin.",
+      "already_enrolled": "Bir doğrulama uygulaması zaten kurulu. Sayfayı yenileyin.",
+      "validation_failed": "Uygulamanın gösterdiği altı haneyi yazın.",
+      "unauthorized": "Oturumunuz sona erdi. Yeniden giriş yapın.",
+      "action_failed": "Bir sorun oluştu. Biraz sonra yeniden deneyin."
     }
   }
 }

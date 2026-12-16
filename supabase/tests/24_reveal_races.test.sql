@@ -120,11 +120,11 @@ SELECT extensions.dblink_exec(pg_temp.conn(), $$
   SELECT ('00000000-0000-0000-0000-0000002400a' || g)::uuid, 'TR', ('00000000-0000-0000-0000-0000002400e' || g)::uuid,
          '00000000-0000-0000-0000-000000240002', 'A second offer for the reveal races, long enough.'
     FROM generate_series(1, 3) g;
-  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000002400c1", "role": "authenticated"}', true);
+  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000002400c1", "role": "authenticated", "aal": "aal2"}', true);
   SELECT public.choose_provider(('00000000-0000-0000-0000-0000002400e' || g)::uuid, ('00000000-0000-0000-0000-0000002400f' || g)::uuid, 'draft-2')
     FROM generate_series(1, 3) g;
   SELECT public.pay_commission(('00000000-0000-0000-0000-0000002400e' || g)::uuid, 'tr', NULL, 'draft-2') FROM generate_series(1, 3) g;
-  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000240001", "role": "authenticated"}', true);
+  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000240001", "role": "authenticated", "aal": "aal2"}', true);
   SELECT public.pay_provider_fee('00000000-0000-0000-0000-0000002400f3', 'tr', NULL, 'draft-2');
   INSERT INTO public.checkout_attempts (region, fee_payment_id, status, locale, psp_token, url, started_at)
   SELECT 'TR', f.id, 'ready', 'tr', 'race-24-tok-b', 'https://pay.example.test/p/race-24-b', now() - interval '1 minute'
@@ -147,7 +147,7 @@ CREATE FUNCTION pg_temp.apply_sql(p_nth integer, p_psp text) RETURNS text LANGUA
 CREATE FUNCTION pg_temp.as_provider(p_conn text) RETURNS text LANGUAGE sql AS $$
   SELECT extensions.dblink_exec(p_conn, 'RESET ROLE')
       || extensions.dblink_exec(p_conn, 'SET ROLE authenticated')
-      || extensions.dblink_exec(p_conn, $q$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000240001", "role": "authenticated"}' $q$) $$;
+      || extensions.dblink_exec(p_conn, $q$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-000000240001", "role": "authenticated", "aal": "aal2"}' $q$) $$;
 CREATE FUNCTION pg_temp.as_relay(p_conn text) RETURNS text LANGUAGE sql AS $$
   SELECT extensions.dblink_exec(p_conn, 'RESET ROLE') || extensions.dblink_exec(p_conn, 'SET ROLE service_role') $$;
 CREATE FUNCTION pg_temp.as_owner(p_conn text) RETURNS text LANGUAGE sql AS $$

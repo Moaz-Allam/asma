@@ -16,9 +16,9 @@ INSERT INTO auth.users (id, aud, role, phone, phone_confirmed_at) VALUES
   ('00000000-0000-0000-0000-0000000000d2', 'authenticated', 'authenticated', '905552220002', now());
 
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT public.complete_onboarding('customer', 'Birinci Kişi', 'tr', true);
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d2", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d2", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT public.complete_onboarding('provider', 'İkinci Kişi', 'tr', true);
 RESET ROLE;
 
@@ -35,7 +35,7 @@ SELECT table_privs_are('public', 'notification_preferences', 'service_role', ARR
 
 -- ── the email: a plain lower case address, or nothing ────────────────────────
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "app_metadata": {"role": "customer"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "customer"}}';
 SELECT lives_ok($$ UPDATE public.profiles SET email = 'ali@example.com' WHERE id = auth.uid() $$, 'a user sets their email');
 SELECT throws_ok($$ UPDATE public.profiles SET email = 'Ali@Example.com' WHERE id = auth.uid() $$, '23514', NULL, 'a capital letter is refused: the app lowercases first, with plain toLowerCase');
 SELECT throws_ok($$ UPDATE public.profiles SET email = 'not an email' WHERE id = auth.uid() $$, '23514', NULL, 'a word that is not an address is refused');
@@ -60,7 +60,7 @@ SELECT results_eq(
 -- A confirmed address that changes goes back to unconfirmed, and clearing it works.
 UPDATE public.profiles SET email_confirmed_at = now() WHERE id = '00000000-0000-0000-0000-0000000000d1';
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "app_metadata": {"role": "customer"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "customer"}}';
 UPDATE public.profiles SET email = 'ali@example.com' WHERE id = auth.uid();
 RESET ROLE;
 SELECT isnt(
@@ -68,7 +68,7 @@ SELECT isnt(
   NULL, 'saving the same address keeps its confirmation'
 );
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "app_metadata": {"role": "customer"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "customer"}}';
 UPDATE public.profiles SET email = 'veli@example.com' WHERE id = auth.uid();
 RESET ROLE;
 SELECT is(
@@ -76,7 +76,7 @@ SELECT is(
   NULL, 'a different address is unconfirmed again'
 );
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "app_metadata": {"role": "customer"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "customer"}}';
 SELECT lives_ok($$ UPDATE public.profiles SET email = NULL WHERE id = auth.uid() $$, 'the email can be removed');
 RESET ROLE;
 SELECT is(
@@ -86,7 +86,7 @@ SELECT is(
 
 -- ── a user writes only their own preferences, in their own region (AC-33) ───
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "app_metadata": {"role": "customer"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "customer"}}';
 SELECT lives_ok(
   $$ INSERT INTO public.notification_preferences (user_id, topic, email_enabled) VALUES (auth.uid(), 'new_offer', false) $$,
   'a user turns a topic off'
@@ -121,7 +121,7 @@ SELECT is(
 SELECT throws_ok($$ DELETE FROM public.notification_preferences $$, '42501', NULL, 'rows are never deleted: off is a row too');
 
 -- Someone else's row is out of reach.
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d2", "role": "authenticated", "app_metadata": {"role": "provider"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d2", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "provider"}}';
 INSERT INTO public.notification_preferences (user_id, topic, email_enabled) VALUES (auth.uid(), 'new_matching_request', false);
 SELECT results_eq(
   $$ SELECT user_id, topic FROM public.notification_preferences $$,
@@ -151,7 +151,7 @@ RESET ROLE;
 -- The user and topic key is the primary key; the region rides along and can never change.
 SELECT col_is_pk('public', 'notification_preferences', ARRAY['user_id', 'topic'], 'one row per user and topic');
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "app_metadata": {"role": "customer"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000d1", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "customer"}}';
 SELECT throws_ok(
   $$ UPDATE public.notification_preferences SET region = 'KSA' WHERE user_id = auth.uid() $$,
   '42501', NULL, 'a region cannot be rewritten'

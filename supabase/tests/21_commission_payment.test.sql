@@ -54,7 +54,7 @@ BEGIN
   INSERT INTO public.applications (id, region, request_id, provider_id, message)
   VALUES (pg_temp.app(p), 'TR', pg_temp.r(p), pg_temp.u('a1'), 'An offer for the payment tests, long enough.');
   IF p_choose THEN
-    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated')::text, true);
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
     PERFORM public.choose_provider(pg_temp.r(p), pg_temp.app(p), 'draft-2');
   END IF;
   RETURN pg_temp.r(p);
@@ -72,7 +72,7 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_user = 'anon' THEN '{"role": "anon"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', CASE WHEN p_user = 'anon' THEN 'anon' ELSE 'authenticated' END);
   BEGIN
     EXECUTE p_sql INTO v;
@@ -117,7 +117,7 @@ END $$;
 -- The statement that signs c1 in, for a probe that calls a definer function as postgres.
 CREATE FUNCTION pg_temp.as_c1() RETURNS text LANGUAGE sql AS $$
   SELECT format($q$SELECT set_config('request.jwt.claims', %L, true)$q$,
-                jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated')::text) $$;
+                jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated', 'aal', 'aal2')::text) $$;
 CREATE FUNCTION pg_temp.err(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN
   EXECUTE p_sql;

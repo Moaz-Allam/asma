@@ -5,7 +5,14 @@ import type { z } from 'zod';
 import { reportServerError } from '@/lib/observability/server';
 
 import { type Role } from './roles';
-import { AuthRefusal, requireRole, requireUser, type RoleUser, type SessionUser } from './session';
+import {
+  AuthRefusal,
+  requireAdminFirstStep,
+  requireRole,
+  requireUser,
+  type RoleUser,
+  type SessionUser,
+} from './session';
 
 /**
  * The wrapper around every Server Action (spec 0005 AC-12, AC-13; code-standards.md §19). Auth comes
@@ -27,14 +34,18 @@ export function fail(code: string): ActionFailure {
   return new ActionFailure(code);
 }
 
-/** Who may call: any signed in user, anyone holding a role, or the named roles. */
-type Access = 'signed_in' | 'any_role' | readonly Role[];
+/**
+ * Who may call: any signed in user, anyone holding a role, or the named roles. Naming `admin` also asks for the
+ * second step (spec 0011-21 AC-1); `admin_first_step` is only for the actions that enrol or check that step.
+ */
+type Access = 'signed_in' | 'any_role' | 'admin_first_step' | readonly Role[];
 
 type AccessUser<A extends Access> = A extends 'signed_in' ? SessionUser : RoleUser;
 
 async function check(access: Access): Promise<SessionUser> {
   if (access === 'signed_in') return requireUser();
   if (access === 'any_role') return requireRole();
+  if (access === 'admin_first_step') return requireAdminFirstStep();
   return requireRole(...access);
 }
 
