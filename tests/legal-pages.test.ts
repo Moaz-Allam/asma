@@ -101,19 +101,21 @@ describe('legal pages (D235)', () => {
   });
 
   it('reports the company fields iyzico needs that are still empty', () => {
-    expect(
-      missingCompanyFields({
-        ...COMPANY,
-        tradeName: 'X A.Ş.',
-        mersis: '1',
-        address: 'a',
-        kep: 'k',
-        phone: 'p',
-      }),
-    ).toEqual([]);
-    expect(missingCompanyFields({ ...COMPANY, tradeName: '  ', mersis: null })).toEqual(
+    const filled = { ...COMPANY, tradeName: 'X A.Ş.', mersis: '1', address: 'a', kep: 'k', phone: 'p' };
+    expect(missingCompanyFields(filled, 'company')).toEqual([]);
+    expect(missingCompanyFields({ ...filled, tradeName: '  ', mersis: null }, 'company')).toEqual(
       expect.arrayContaining(['tradeName', 'mersis']),
     );
+  });
+
+  it('asks a sole proprietor for the tax office and tax number in place of MERSİS', () => {
+    const filled = { ...COMPANY, taxOffice: 'o', taxNumber: '1', address: 'a', kep: 'k', mersis: null };
+    expect(missingCompanyFields(filled, 'sole_proprietor')).toEqual([]);
+    expect(missingCompanyFields({ ...filled, taxNumber: null }, 'sole_proprietor')).toEqual(['taxNumber']);
+  });
+
+  it('holds only the details a merchant shows: never a personal identity number', () => {
+    for (const value of Object.values(COMPANY)) expect(value ?? '').not.toMatch(/\b\d{11}\b/);
   });
 
   it('shows only full https social pages, in order, and names each network in every locale', () => {

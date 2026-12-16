@@ -389,7 +389,8 @@
       "address": "Merkez adresi",
       "kep": "KEP adresi",
       "email": "E-posta",
-      "phone": "Telefon"
+      "phone": "Telefon",
+      "registeredPhone": "Kayıtlı telefon"
     },
     "contactWhatsapp": "WhatsApp destek hattı",
     "pages": {
