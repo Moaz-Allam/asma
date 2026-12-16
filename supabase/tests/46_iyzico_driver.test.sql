@@ -1,4 +1,4 @@
--- Position 08b, spec 0011-08b (D234, D237): the iyzico driver's database needs.
+-- Position 08b, spec 0011-08b (D234, D239): the iyzico driver's database needs.
 --
 -- checkout_context gives the relay the payer's sign in phone (O-2) and keeps its one grant (service_role only);
 -- my_checkout gives each payer the attempt's own currency and region (D234) for a commission and a provider fee, and

@@ -41,11 +41,11 @@ const PATHS = {
 } as const;
 
 /**
- * O-1 (D237): iyzico requires a Turkish ID number; we do not collect it. This placeholder is used for every payer,
+ * O-1 (D239): iyzico requires a Turkish ID number; we do not collect it. This placeholder is used for every payer,
  * with iyzico's written acceptance obtained in the merchant application (`docs/launch-setup.md`).
  */
 export const PLACEHOLDER_IDENTITY_NUMBER = '11111111111';
-/** O-2 (D237): the email sent when the payer's profile has none (the company address). */
+/** O-2 (D239): the email sent when the payer's profile has none (the company address). */
 export const FALLBACK_BUYER_EMAIL = 'info@aldebyanigroup.com';
 /** X-17: sent when the profile has no name. */
 const FALLBACK_NAME = { name: 'Aldebyani', surname: 'Kullanıcı' };

@@ -190,7 +190,7 @@ below exist, and every iyzico fact in it was read from iyzico's docs and is chec
    to third parties, so we need the standard Checkout Form with `paymentGroup` PRODUCT and no sub-merchants."
 4. **Ask in writing, and keep the answers:**
    - **that the placeholder identity number `11111111111` is accepted for every payer** (we do not collect Turkish ID
-     numbers: owner decision O-1, D237), and that the shared fallback email `info@aldebyanigroup.com` and the address
+     numbers: owner decision O-1, D239), and that the shared fallback email `info@aldebyanigroup.com` and the address
      "`<city>`, Türkiye" are accepted (O-2);
    - the real per card fees (domestic, foreign), and that installments stay off;
    - the settlement delay into the account;

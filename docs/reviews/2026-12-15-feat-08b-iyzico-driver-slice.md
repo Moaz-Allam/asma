@@ -20,4 +20,4 @@ the iyzico adapter). The migration keeps every field and grant; the single door 
 | 10 | Minor | Strict `CheckoutStatus` and the migration must ship together | Kept strict; the PR says push the migration right before the merge (payments are off in production) |
 | 11 | Minor | AC-12 gaps: no signature, three decimal `paidPrice` end to end, partial env | Missing signature and partial env added (`tests/psp-iyzico-env.test.ts`); three decimals stay unit level (`decimalToMinor`) |
 | 12 | Minor | AGENTS.md PSP row stale | Fixed |
-| 13 | Minor | Spec still Draft | Awaits the owner's dated acceptance |
+| 13 | Minor | Spec still Draft | Fixed: Accepted 2026-12-16 on the owner's O-1, O-2 answers (D239) |

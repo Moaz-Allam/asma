@@ -3,12 +3,14 @@
 Child of [0011](index.md). Follows the cross child contract there and fills the slot [0011-08](0011-08-iyzico-relay.md)
 left (its AC-4, the facts (a) to (l)). **High risk: PSP, secrets, money, personal data sent to a third party.**
 
-> **Draft 2026-12-15**, written by `/architect` from the iyzico docs read the same day (`context/library-docs.md`,
+> **Accepted 2026-12-16 under the owner's standing rule of accepting the recommended options (D239)**: the owner
+> answered O-1 and O-2 in chat on 2026-12-15 ("Placeholder (Recommended)", "Real, minimal (Recommended)"). Drafted
+> 2026-12-15, written by `/architect` from the iyzico docs read the same day (`context/library-docs.md`,
 > iyzico Checkout Form facts; docs.iyzico.com pages for the checkout form, the payment query, refund and cancel, the
 > reporting service, the webhook and IYZWSv2 auth). S1 (sandbox keys) is not done, so **every iyzico fact below is from
 > the docs only and carries "confirm in sandbox" (B3)** unless marked otherwise. The driver ships on recorded fixtures;
 > `PSP_DRIVER=iyzico` keeps refusing until the `IYZICO_*` keys exist. The owner answered **O-1** and **O-2** the same
-> day (recommended options, D237). Cross checked on Sonnet the same day (20 findings: 2 Critical, 11 Major, 7 Minor), all
+> day (recommended options, D239). Cross checked on Sonnet the same day (20 findings: 2 Critical, 11 Major, 7 Minor), all
 > applied as the rules X-1 to X-20 below. **Where a rule and an AC differ, the rule wins.**
 
 ## Summary
@@ -158,13 +160,13 @@ keys; turns the recorded fixtures into a live sandbox check, B3), S2 (live terms
 
 ## Owner decisions
 
-- **O-1, `buyer.identityNumber`** (answered 2026-12-15, D237: option (a), the placeholder `11111111111`, with iyzico's
+- **O-1, `buyer.identityNumber`** (answered 2026-12-15, D239: option (a), the placeholder `11111111111`, with iyzico's
   written acceptance as an owner step in the merchant application, `docs/launch-setup.md`). iyzico requires it on every checkout. We do not collect the Turkish ID
   number. Options: (a) a fixed placeholder iyzico accepts for a payer who is not identified (for example `11111111111`),
   confirmed in writing by iyzico during the merchant application, recommended because the fees are small and the payer
   is not a party to any KYC duty of ours; (b) ask every payer for their TC number on the pay page (a new personal data
   field, a KVKK notice change, storage or pass through); (c) wait for iyzico's answer before building.
-- **O-2, the other required buyer fields** (answered 2026-12-15, D237: the recommended option). `gsmNumber`, `email` and a `registrationAddress` are required too.
+- **O-2, the other required buyer fields** (answered 2026-12-15, D239: the recommended option). `gsmNumber`, `email` and a `registrationAddress` are required too.
   Recommended: the payer's verified sign in phone (E.164, already proven), the profile email or, when there is none,
   `info@aldebyanigroup.com` (the company address of `lib/legal/company.ts`), and the address `<psp_buyer_city>,
   Türkiye`, never the street line. Alternative: placeholders for the phone as well.
