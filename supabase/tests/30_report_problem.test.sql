@@ -14,7 +14,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(145);
+SELECT plan(146);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -321,6 +321,30 @@ SELECT is(pg_temp.upload('c1', 'TR/' || pg_temp.rep(1, 'c1') || '/../x.jpg'), '4
 SELECT is(pg_temp.as_service(format($q$INSERT INTO storage.objects (bucket_id, name) VALUES ('report-photos', %L) RETURNING id::text$q$,
                                     pg_temp.ph(pg_temp.rep(1, 'c1'), 3))),
   '42501', 'X-4: a service role write with no owner is refused by the trigger');
+-- R19, X-6: an unregistered object older than 24 hours no longer counts against the cap. Run inside a block that rolls
+-- itself back, so the photos below start from the same state: two aged orphans, then two fresh photos fit (five objects,
+-- three counted), and a third fresh one does not.
+CREATE FUNCTION pg_temp.aged(n integer) RETURNS text LANGUAGE sql AS $$
+  SELECT pg_temp.call_as('c1', format(
+    $q$INSERT INTO storage.objects (bucket_id, name, metadata, created_at)
+       VALUES ('report-photos', %L, '{"mimetype": "image/jpeg", "size": 2048}', now() - interval '25 hours') RETURNING 'ok'$q$,
+    pg_temp.ph(pg_temp.rep(1, 'c1'), n))) $$;
+CREATE FUNCTION pg_temp.orphans_probe() RETURNS text LANGUAGE plpgsql AS $$
+DECLARE
+  v text;
+BEGIN
+  BEGIN
+    v := concat_ws('|', pg_temp.aged(7), pg_temp.aged(8),
+                   CASE WHEN pg_temp.upload('c1', pg_temp.ph(pg_temp.rep(1, 'c1'), 2)) ~ '^[0-9a-f-]{36}$' THEN 'ok' ELSE 'refused' END,
+                   CASE WHEN pg_temp.upload('c1', pg_temp.ph(pg_temp.rep(1, 'c1'), 3)) ~ '^[0-9a-f-]{36}$' THEN 'ok' ELSE 'refused' END,
+                   pg_temp.upload('c1', pg_temp.ph(pg_temp.rep(1, 'c1'), 4)));
+    RAISE EXCEPTION 'probe_rollback';
+  EXCEPTION WHEN raise_exception THEN
+    IF sqlerrm <> 'probe_rollback' THEN RAISE; END IF;
+  END;
+  RETURN v;
+END $$;
+SELECT is(pg_temp.orphans_probe(), 'ok|ok|ok|ok|42501', 'R19, X-6: orphans older than 24 hours do not count; fresh objects do');
 SELECT ok(pg_temp.upload('c1', pg_temp.ph(pg_temp.rep(1, 'c1'), 2)) ~ '^[0-9a-f-]{36}$'
           AND pg_temp.upload('c1', pg_temp.ph(pg_temp.rep(1, 'c1'), 3)) ~ '^[0-9a-f-]{36}$', 'AC-2: a second and a third photo');
 SELECT is(pg_temp.upload('c1', pg_temp.ph(pg_temp.rep(1, 'c1'), 4)), '42501', 'AC-2: Storage refuses a fourth object (X-6: unregistered ones count)');

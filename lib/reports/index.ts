@@ -1,6 +1,9 @@
 import 'server-only';
 
 import { createSupabaseServer } from '@/lib/db/server';
+import { REPORTS_BUCKET } from '@/lib/storage/buckets';
+import { sniff } from '@/lib/storage/files';
+import { firstBytes } from '@/lib/storage/server';
 
 import { REPORT_DB_CODES, type ReportCode, type ReportReason } from './constants';
 import { AckResult, AddPhotoResult, MyReport, MyWarning, OpenReportResult } from './schemas';
@@ -53,11 +56,18 @@ export async function openReport(input: {
   return { ok: true, reportId: OpenReportResult.parse(result.data).report_id };
 }
 
-/** AC-2, X-25: register a photo already uploaded under the report's folder. A replay is ok. */
+/**
+ * AC-2, X-25: register a photo already uploaded under the report's folder. A replay is ok. R19 (review F-6): Storage
+ * records the type the browser declared, so the server first reads the object's first bytes as the reporter and
+ * refuses `file_invalid` unless they are a JPEG's (the browser re-encodes every photo to JPEG). A refused object is
+ * never registered; the orphan sweep removes it after 24 hours.
+ */
 export async function addReportPhoto(input: {
   reportId: string;
   path: string;
 }): Promise<{ ok: true; replayed: boolean } | Refused> {
+  const head = await firstBytes(REPORTS_BUCKET, input.path, 3);
+  if (head === null || sniff(head) !== 'jpeg') return { ok: false, code: 'file_invalid' };
   const result = await call('add_report_photo', { p_report_id: input.reportId, p_object_path: input.path });
   if ('ok' in result) return result;
   return { ok: true, replayed: AddPhotoResult.parse(result.data).replayed };
