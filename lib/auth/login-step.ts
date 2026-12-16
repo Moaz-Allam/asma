@@ -1,4 +1,5 @@
 import { LOGIN_STEP_KEY, LOGIN_STEP_MS } from './limits';
+import type { CodeChannel } from './otp-channel';
 
 /**
  * The phone and send time, kept across a reload on the code step (spec 0005 AC-6): phones often reload
@@ -6,8 +7,11 @@ import { LOGIN_STEP_KEY, LOGIN_STEP_MS } from './limits';
  * window, so every touch is wrapped.
  */
 
-/** `reset`: the code is for a password reset (spec 0012 AC-3), kept so a reload on the code step keeps it. */
-export type LoginStep = { phone: string; sentAt: number; reset?: boolean };
+/**
+ * `reset`: the code is for a password reset (spec 0012 AC-3), kept so a reload on the code step keeps it.
+ * `channel`: how the last code went (D236), so the code step names it; absent means SMS.
+ */
+export type LoginStep = { phone: string; sentAt: number; reset?: boolean; channel?: CodeChannel };
 
 /** The raw value, for `useSyncExternalStore`: a string stays equal between reads, an object would not. */
 export function rawLoginStep(): string | null {
@@ -22,10 +26,15 @@ export function parseLoginStep(raw: string | null, now = Date.now()): LoginStep 
   try {
     const stored: unknown = JSON.parse(raw ?? 'null');
     if (typeof stored !== 'object' || stored === null) return null;
-    const { phone, sentAt, reset } = stored as Partial<LoginStep>;
+    const { phone, sentAt, reset, channel } = stored as Partial<LoginStep>;
     if (typeof phone !== 'string' || typeof sentAt !== 'number') return null;
     if (now - sentAt >= LOGIN_STEP_MS) return null;
-    return reset === true ? { phone, sentAt, reset } : { phone, sentAt };
+    return {
+      phone,
+      sentAt,
+      ...(reset === true ? { reset } : {}),
+      ...(channel === 'whatsapp' ? { channel } : {}),
+    };
   } catch {
     return null;
   }
