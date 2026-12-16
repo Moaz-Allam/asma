@@ -109,7 +109,7 @@ const EnvSchema = z.object({
   // Auth is the only caller of siteverify, so the app holds none.
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
 
-  // ── Code channel (D235) ───────────────────────────────────────────────────
+  // ── Code channel (D236) ───────────────────────────────────────────────────
   // `on`: sign in codes go by WhatsApp first, with SMS one tap away. Off (unset) until the WhatsApp sender
   // is approved and attached to the Twilio Verify service in Supabase Auth (owner step); then set `on`.
   OTP_WHATSAPP: z.enum(['on', 'off'], 'must be on or off, or unset').optional(),

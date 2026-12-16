@@ -11,7 +11,7 @@ import { checkFailure, sendFailure, type CheckError, type Failure, type SendErro
  * Its local fake is the local stack with test numbers (`[auth.sms.test_otp]` in supabase/config.toml).
  */
 
-/** How a code travels (D235): WhatsApp first where it is switched on, SMS always available. */
+/** How a code travels (D236): WhatsApp first where it is switched on, SMS always available. */
 export type CodeChannel = 'whatsapp' | 'sms';
 
 export type OtpResult<E> = { ok: true } | ({ ok: false } & Failure<E>);

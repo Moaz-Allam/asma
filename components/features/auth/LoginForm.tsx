@@ -69,7 +69,7 @@ type Props = {
   next: string | null;
   asProvider: boolean;
   supportWhatsapp: string | null | undefined;
-  /** D235: codes go by WhatsApp first, with SMS one tap away. Off: SMS only. */
+  /** D236: codes go by WhatsApp first, with SMS one tap away. Off: SMS only. */
   whatsapp: boolean;
   reset: boolean;
   signOutFirst: boolean;
@@ -101,7 +101,7 @@ export function LoginForm({
   const firstChannel: CodeChannel = whatsapp ? 'whatsapp' : 'sms';
   // A new code goes the way the last one did: someone who fell back to SMS stays on SMS (review 2026-12-15).
   const lastChannel: CodeChannel = live?.channel ?? 'sms';
-  // The number of a WhatsApp send that failed, so the phone step can offer the same number by SMS (D235).
+  // The number of a WhatsApp send that failed, so the phone step can offer the same number by SMS (D236).
   const [failedOnWhatsapp, setFailedOnWhatsapp] = useState<string | null>(null);
   const [signedOut, setSignedOut] = useState(!signOutFirst);
 

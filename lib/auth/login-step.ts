@@ -9,7 +9,7 @@ import type { CodeChannel } from './otp-channel';
 
 /**
  * `reset`: the code is for a password reset (spec 0012 AC-3), kept so a reload on the code step keeps it.
- * `channel`: how the last code went (D235), so the code step names it; absent means SMS.
+ * `channel`: how the last code went (D236), so the code step names it; absent means SMS.
  */
 export type LoginStep = { phone: string; sentAt: number; reset?: boolean; channel?: CodeChannel };
 

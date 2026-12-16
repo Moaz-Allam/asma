@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseLoginStep } from '@/lib/auth/login-step';
 import { parseEnv } from '@/lib/env';
 
-/** D235: sign in codes by WhatsApp first, SMS as the fallback, behind OTP_WHATSAPP. */
+/** D236: sign in codes by WhatsApp first, SMS as the fallback, behind OTP_WHATSAPP. */
 
 const signInWithOtp = vi.fn();
 const verifyOtp = vi.fn();
@@ -23,7 +23,7 @@ const valid = {
   SUPABASE_SERVICE_ROLE_KEY: 'service',
 } as NodeJS.ProcessEnv;
 
-describe('sendCode picks the channel (D235)', () => {
+describe('sendCode picks the channel (D236)', () => {
   beforeEach(() => {
     signInWithOtp.mockReset().mockResolvedValue({ error: null });
     verifyOtp.mockReset().mockResolvedValue({ error: null });
@@ -59,7 +59,7 @@ describe('sendCode picks the channel (D235)', () => {
   });
 });
 
-describe('the saved step keeps the channel (D235)', () => {
+describe('the saved step keeps the channel (D236)', () => {
   const now = 1_800_000_000_000;
 
   it('keeps whatsapp', () => {
@@ -87,7 +87,7 @@ describe('the saved step keeps the channel (D235)', () => {
   });
 });
 
-describe('OTP_WHATSAPP (D235)', () => {
+describe('OTP_WHATSAPP (D236)', () => {
   it('is off when unset or empty', () => {
     expect(parseEnv(valid).OTP_WHATSAPP).toBeUndefined();
     expect(parseEnv({ ...valid, OTP_WHATSAPP: '' }).OTP_WHATSAPP).toBeUndefined();
@@ -103,7 +103,7 @@ describe('OTP_WHATSAPP (D235)', () => {
   });
 });
 
-describe('the WhatsApp strings exist in ar, tr and en (D235)', () => {
+describe('the WhatsApp strings exist in ar, tr and en (D236)', () => {
   it('has each new Login key, non empty, with the phone tag where the number goes', () => {
     for (const locale of ['ar', 'tr', 'en']) {
       const login = JSON.parse(readFileSync(join(process.cwd(), 'messages', `${locale}.json`), 'utf8')).Login;
