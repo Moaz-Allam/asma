@@ -152,7 +152,6 @@ const EnvSchema = z.object({
       message: 'must be https://sandbox-api.iyzipay.com or https://api.iyzipay.com, with no trailing slash',
     })
     .optional(),
-  IYZICO_WEBHOOK_SECRET: z.string().min(1).optional(),
 
   // ── The relay (lib/relay, spec 0011-08 AC-5) ─────────────────────────────
   // SECRET: the x-relay-secret header pg_net sends (S33). Read only by lib/relay (lint). Without it the
