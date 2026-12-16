@@ -1,8 +1,8 @@
 -- Carry overs B (2026-12-16): review items that need no owner decision.
 --
 -- 1. R20 (15's security review, G-1, G-2): two money guards in the database.
---    a. A provider fee row charges exactly the fee frozen on its pick (applications.provider_fee_amount), so the
---       X-5 invariant holds for every writer, not only open_fee. A commission row is left as it is: open_fee writes
+--    a. A provider fee row charges exactly the fee frozen on its pick (applications.provider_fee_amount), in its
+--       request's currency, so the X-5 invariant holds for every writer, not only open_fee. A commission row is left as it is: open_fee writes
 --       the request's commission and nothing else inserts one.
 --    b. A fee refund never refunds more than its fee, in the fee's own currency. A late refund has no fee row and
 --       is left as it is.
@@ -27,13 +27,14 @@ create function public.fee_payments_amount_guard()
   set search_path = ''
 as $$
 declare
-  v_frozen bigint;
+  v_pick record;
 begin
   if new.kind = 'provider_fee' and new.application_id is not null then
-    select a.provider_fee_amount into v_frozen
+    select a.provider_fee_amount, r.currency into v_pick
       from public.applications a
+      join public.requests r on r.id = a.request_id
      where a.id = new.application_id and a.request_id = new.request_id;
-    if found and new.amount is distinct from v_frozen then
+    if found and (new.amount is distinct from v_pick.provider_fee_amount or new.currency is distinct from v_pick.currency) then
       raise exception 'fee_amount_mismatch';
     end if;
   end if;
