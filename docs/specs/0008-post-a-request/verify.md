@@ -110,11 +110,16 @@ locales on all three pages, none at 430 and 1280px, `dir` follows the locale._
 
 Test rows stay in the cloud, because nothing here can be deleted, until G3 wipes the project (R4).
 
-- [ ] Cloud accepted the migration; security advisors clean → AC-1, AC-17
+- [x] Cloud accepted the migration; security advisors clean → AC-1, AC-17
 - [ ] With a fixture service a real admin published (0007's first row): a real customer token publishes and the stored figures are
       350000, 35000, 315000 → AC-3, AC-27
-- [ ] With a real customer token and the public key only → AC-10, AC-17, AC-27:
+- [x] With a real customer token and the public key only → AC-10, AC-17, AC-27:
       - `select` on another customer's request and address: no rows
       - `POST` and `PATCH` on `requests` and `request_addresses`: refused
       - `create_request` with `p_expected_price` one unit lower: `price_changed`
-- [ ] With the anon key: `request_catalog`, `quote_request`, `create_request` refused → AC-17, AC-27
+- [x] With the anon key: `request_catalog`, `quote_request`, `create_request` refused → AC-17, AC-27
+
+**Run 2026-12-16, production (`aldebyani.vercel.app`, project `lrejqpcgsugjiijuakoq`), real tokens from the owner's sign ins, the publishable key only:** migration listed, advisors as in 0007. Customer: `requests` and `request_addresses` return only the caller's own
+rows; `POST` and `PATCH` on both 403; `create_request` with `p_expected_price` one unit lower answers with the new quote and writes
+nothing (3 requests before and after). Anon: all three 401. Provider and admin: `request_addresses` `[]` (admin reads the street
+only through the audited `admin_request_address`). **Owed:** the 350000 / 35000 / 315000 publish on a fixture service (R4).

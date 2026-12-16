@@ -73,8 +73,8 @@ C approved covering another zone only, D suspended.
 
 ## Real calls (a preview on the shared cloud project, after the migration push)
 
-- [ ] Cloud lists the migration; security advisors show only the intended definer RPCs → AC-18, AC-19
-- [ ] With a real provider token and the public key only, each gets zero rows or a refusal → AC-18, AC-25:
+- [x] Cloud lists the migration; security advisors show only the intended definer RPCs → AC-18, AC-19
+- [x] With a real provider token and the public key only, each gets zero rows or a refusal → AC-18, AC-25:
       - `GET /rest/v1/requests`
       - `GET /rest/v1/request_addresses`
       - `GET /rest/v1/applications` (only own rows come back)
@@ -85,3 +85,9 @@ C approved covering another zone only, D suspended.
 - [ ] `POST /rest/v1/rpc/provider_request` with a request outside the token's setup returns null → AC-8, AC-25
 - [ ] `applyToRequest` with a contact detail message on the preview is refused; the Sentry event (if any) and the PostHog
       capture of that page carry no message text → AC-20, AC-25
+
+**Run 2026-12-16, production (`aldebyani.vercel.app`, project `lrejqpcgsugjiijuakoq`), real tokens from the owner's sign ins, the publishable key only, approved provider:** `requests` `[]`, `request_addresses` `[]`, `applications` own rows only; `POST` and `PATCH`
+on `applications` 403; `has_contact_info` and `count_application` 403 (permission denied). `provider_request` with an unknown id
+returns null; on the provider's own job it returns only job fields (no phone, street, name or customer id). **Owed:**
+`provider_request` on a real request outside the setup (production has none: the provider covers every demo service and
+zone), and `applyToRequest` with a contact detail message plus its Sentry and PostHog capture.

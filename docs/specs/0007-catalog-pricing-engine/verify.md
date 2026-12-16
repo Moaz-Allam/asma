@@ -94,12 +94,20 @@ number; `p_answers` as an array; two faults at once returns both, sorted by key.
 
 Test rows stay in the cloud as off rows, because nothing here can be deleted, until G3 wipes the project (R4).
 
-- [ ] Cloud accepted the migration; advisors clean → AC-1, AC-14
+- [x] Cloud accepted the migration; advisors clean → AC-1, AC-14
 - [ ] A real admin publishes the first row of Worked figures on a fixture service → AC-12, AC-26
 - [ ] `POST /rest/v1/rpc/quote_price` with a real customer token returns 350000 → AC-9, AC-26
-- [ ] With a real customer token and the public key only → AC-10, AC-14, AC-26:
+- [x] With a real customer token and the public key only → AC-10, AC-14, AC-26:
       - the same call with an extra `p_price`: refused
       - `select` on each of the seven tables: no rows
       - `PATCH` on each catalog table: no row changed
       - `POST` on each catalog table, `publish_pricing_formula`, `preview_pricing_formula`: refused
-- [ ] With the anon key: `quote_price` refused → AC-14, AC-26
+- [x] With the anon key: `quote_price` refused → AC-14, AC-26
+
+**Run 2026-12-16, production (`aldebyani.vercel.app`, project `lrejqpcgsugjiijuakoq`), real tokens from the owner's sign ins, the publishable key only:** the migration is listed; the security advisors show only the intended definer RPCs (plus `public_region_info` for
+`anon`, public by design). Customer: `quote_price` 403 (no `authenticated` grant since 04, spec 0008 AC-28), with an extra
+`p_price` 404 (no such function); `select` on the seven tables `[]` each; `PATCH` and `POST` on each 403; `publish_pricing_formula`
+and `preview_pricing_formula` `forbidden`. Anon: `quote_price` 401. Admin: `PATCH questions.key`, `DELETE services`,
+`PATCH pricing_formulas` 403 (the admin pages go through the definer functions). **Owed:** the fixture publish and the 350000
+figure: production holds no deletable fixture service (R4); `quote_request` on the demo service returned 324500, the stored
+figure of a real request (commission 32500, cash 292000).
