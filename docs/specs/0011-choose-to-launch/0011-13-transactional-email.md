@@ -75,7 +75,10 @@ migration, a trigger on the money paths, and the relay.**
   whichever path ends it (07's `claim_outbox` fails an expired lease without `finish_outbox`). `confirm_email` needs a
   signed in caller who owns the confirmation (no public route, rule 11 stands); a signed out visitor signs in through
   01's `next` and comes back. Ended confirmations are deleted 30 days after they end by a daily job,
-  `emails-housekeeping`.
+  `emails-housekeeping`. *Amended 2026-12-15 (R18):* the job runs hourly and also ends, as `done` with `stale`,
+  every `email.send` row past its `send_until` that is pending or whose claim ran out, so a token never waits in a
+  row; `profiles_email_plain` refuses the characters Resend refuses (`< > " ' , ; ( ) [ ] \`); the relay raises
+  `email_driver_off` when a sendable mail meets the `off` driver, so S43 sets the driver before the switch.
 - **R-10, the apply gate** (the umbrella's "a provider needs a confirmed email to apply"; 05 did not build it; X-16). A
   `before insert` trigger on `applications` refuses `email_unconfirmed` when the region's `apply_needs_email` is on and
   the provider has no confirmed email. `apply_needs_email` is `false` in both regions and in the local seed, so the
@@ -263,7 +266,7 @@ live, then used, revoked or expired, and is deleted 30 days after it ends.
 | `queue_audit_email(audit_id)`, `queue_offer_email(application_id)` (trigger bodies) | none | never raises (R-2) |
 | `applications_need_email` (`before insert` trigger on `applications`) | none | `email_unconfirmed` |
 | `outbox_strip_token` (`before update` trigger on `outbox_events`) | none | |
-| `queue_reminders()`, the daily `emails-housekeeping` | none (cron) | |
+| `queue_reminders()`, the hourly `emails-housekeeping` (daily until R18) | none (cron) | |
 | `email_settings(region)` | none (internal) | `email_settings_invalid` |
 | `request_email_confirmation()` | authenticated, own profile | `no_email`, `already_confirmed`, `emails_off`, `rate_limited` |
 | `confirm_email(p_token text)` | authenticated | `invalid_link`, `link_expired`, `link_used` |

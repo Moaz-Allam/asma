@@ -13,13 +13,23 @@ import { LocaleSchema } from '@/lib/validation';
 
 export const FullNameSchema = z.string().trim().min(2).max(100);
 
+/** The characters Resend refuses in an address; `profiles_email_plain` refuses them too (R18). */
+const NOT_PLAIN = /[<>"',;()[\]\\]/;
+
 /**
  * The contact email, or null. Lowercased with plain `toLowerCase`, never a Turkish locale (rule 10): an
  * identifier that folded to a dotless ı would never match again. An empty field removes the address.
  */
 export const ContactEmailSchema = z.preprocess(
   (value) => (typeof value === 'string' ? value.trim().toLowerCase() : value),
-  z.union([z.literal('').transform(() => null), z.null(), z.email().max(254)]),
+  z.union([
+    z.literal('').transform(() => null),
+    z.null(),
+    z
+      .email()
+      .max(254)
+      .refine((email) => !NOT_PLAIN.test(email)),
+  ]),
 );
 
 const ProfileSchema = z.object({
