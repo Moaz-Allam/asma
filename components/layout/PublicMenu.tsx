@@ -59,6 +59,7 @@ export function PublicMenu() {
                 {tLanding('ctaProvider')}
               </Link>
             </Button>
+            {/* D235: the language lives here for visitors; a signed in user also has it on the account page. */}
             <LocaleSwitcher />
           </div>
         </div>

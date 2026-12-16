@@ -106,6 +106,7 @@ export const NUMBER = {
   agreementAdmin: 64,
   // Position 20b (spec 0011-20b AC-12): the customer who posts with the map.
   addressCustomer: 65,
+  localeTelemetry: 66,
   // Position 21 (spec 0011-21 AC-1): the admin who enrols an authenticator app and passes the second step. 66 is left
   // to PR #81.
   securityAdmin: 67,
