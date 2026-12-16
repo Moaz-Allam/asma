@@ -197,6 +197,13 @@ describe('the daily reconcile (AC-12, R-11, R-14)', () => {
     ['another amount', fee, { ...found, amount: 101 }, true],
     ['another currency', fee, { ...found, currency: 'SAR' as const }, true],
     ['another cut', fee, { ...found, pspFee: 0 }, true],
+    [
+      'a cut one minor unit off, rounded first by the PSP (0011-08b X-11)',
+      fee,
+      { ...found, pspFee: 4 },
+      false,
+    ],
+    ['a cut two minor units off', fee, { ...found, pspFee: 5 }, true],
     ['a cut the PSP does not give', fee, { ...found, pspFee: null }, true],
     [
       'a paid fee the PSP refunded',

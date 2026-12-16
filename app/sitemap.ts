@@ -13,11 +13,15 @@ function absolute(paths: Record<string, string>, base: string): Record<string, s
 export default function sitemap(): MetadataRoute.Sitemap {
   if (!indexable()) return [];
   const base = siteUrl();
-  const paths = [
-    '',
-    ...(legalPageIsFinal('terms') ? ['/terms'] : []),
-    ...(legalPageIsFinal('privacy') ? ['/privacy'] : []),
-  ];
+  const legal = [
+    ['/about', 'about'],
+    ['/contact', 'contact'],
+    ['/terms', 'terms'],
+    ['/privacy', 'privacy'],
+    ['/distance-sales', 'distanceSales'],
+    ['/refunds', 'refunds'],
+  ] as const;
+  const paths = ['', ...legal.flatMap(([path, page]) => (legalPageIsFinal(page) ? [path] : []))];
   return paths.flatMap((path) =>
     LOCALES.map((locale) => ({
       url: `${base}/${locale}${path}`,

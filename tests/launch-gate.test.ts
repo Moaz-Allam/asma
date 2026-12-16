@@ -22,11 +22,36 @@ function gate(
     samples = false,
     photos = false,
     siteUrl = 'https://aldebyani.com',
-  }: { samples?: boolean; photos?: boolean; siteUrl?: string } = {},
+    company = 'complete',
+    reviewed = true,
+    iyzicoSource,
+  }: {
+    samples?: boolean;
+    photos?: boolean;
+    siteUrl?: string;
+    company?: 'complete' | 'missing';
+    reviewed?: boolean;
+    iyzicoSource?: string;
+  } = {},
 ) {
   const root = mkdtempSync(join(tmpdir(), 'launch-gate-'));
   mkdirSync(join(root, 'messages'));
   mkdirSync(join(root, 'lib', 'landing'), { recursive: true });
+  mkdirSync(join(root, 'lib', 'legal'), { recursive: true });
+  writeFileSync(
+    join(root, 'lib', 'legal', 'company.ts'),
+    company === 'complete'
+      ? "tradeName: 'X A.Ş.',\nmersis: '0',\naddress: 'a',\nkep: 'k',\nemail: 'e',\nphone: 'p',\n"
+      : "tradeName: null,\nmersis: null,\naddress: 'a',\nkep: 'k',\nphone: 'p',\n",
+  );
+  writeFileSync(join(root, 'lib', 'legal', 'review.ts'), `export const LEGAL_REVIEWED = ${reviewed};\n`);
+  if (iyzicoSource !== undefined) {
+    mkdirSync(join(root, 'tests', 'fixtures', 'iyzico'), { recursive: true });
+    writeFileSync(
+      join(root, 'tests', 'fixtures', 'iyzico', 'refund.json'),
+      JSON.stringify({ _source: iyzicoSource }),
+    );
+  }
   for (const locale of ['ar', 'tr', 'en']) {
     writeFileSync(join(root, 'messages', `${locale}.json`), JSON.stringify(messages));
   }
@@ -82,6 +107,28 @@ describe('the launch gate', () => {
     expect(run.stderr).toContain('APP_SITE_URL');
   });
 
+  it('fails while the company details iyzico asks for are missing (D235)', () => {
+    const run = gate({ a: 'Merhaba' }, { company: 'missing' });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('tradeName, mersis');
+  });
+
+  it('fails while the legal texts await the lawyer (B10)', () => {
+    const run = gate({ a: 'Merhaba' }, { reviewed: false });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toContain('LEGAL_REVIEWED');
+  });
+
+  it('fails while an iyzico fixture comes from the docs, passes once recorded in the sandbox (08b)', () => {
+    const docs = gate(
+      { a: 'Merhaba' },
+      { iyzicoSource: 'docs.iyzico.com/ek-servisler/iptal-ve-iade, read 2026-12-15' },
+    );
+    expect(docs.status).toBe(1);
+    expect(docs.stderr).toContain('refund.json');
+    expect(gate({ a: 'Merhaba' }, { iyzicoSource: 'sandbox recording 2027-01-05' }).status).toBe(0);
+  });
+
   it('fails on the real catalogues today, which is why it is not in CI', () => {
     const run = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' });
     expect(run.status).toBe(1);
@@ -104,12 +151,10 @@ describe('the markers in the catalogues (D58, D100)', () => {
     }
   });
 
-  it.each(['Legal.termsBody', 'Legal.privacyBody', 'Onboarding.agreement', 'ProviderDocs.consent'])(
-    '%s starts with the [draft] marker in all three locales',
-    (key) => {
-      for (const catalogue of [ar, tr, en]) {
-        expect(new Map(flatten(catalogue)).get(key)).toMatch(/^\[draft\] /);
-      }
-    },
-  );
+  it('has no draft marker left in any locale (removed 2026-12-07)', () => {
+    for (const catalogue of [ar, tr, en]) {
+      const drafts = flatten(catalogue).filter(([, value]) => value.includes('[draft]'));
+      expect(drafts.map(([key]) => key)).toEqual([]);
+    }
+  });
 });

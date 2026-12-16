@@ -60,14 +60,23 @@ export function isLastDailyRun(now: number): boolean {
   return (at.getUTCHours() === 1 && at.getUTCMinutes() >= 50) || at.getUTCHours() === 2;
 }
 
+/**
+ * Spec 0011-08b X-11: the PSP's cut may be rounded by its reporting service before we round it, so the two may
+ * differ by one minor unit; more, or one side missing, is a mismatch.
+ */
+function cutDiffers(psp: number | null, ours: number | null): boolean {
+  if (psp === null || ours === null) return psp !== ours;
+  return Math.abs(psp - ours) > 1;
+}
+
 /** R-14: what the PSP must say for one of our rows. Anything else, partially refunded included, alerts. */
 export function dailyMismatch(row: DailyRow, psp: RetrievePaymentResult): boolean {
   if (psp.amount !== row.amount || psp.currency !== row.currency) return true;
   if (row.kind === 'fee' && row.status === 'paid') {
-    return psp.status !== 'paid' || psp.pspFee !== row.psp_fee_amount;
+    return psp.status !== 'paid' || cutDiffers(psp.pspFee, row.psp_fee_amount);
   }
   if (psp.status !== 'refunded' || psp.refundedAmount !== row.amount) return true;
-  return row.kind === 'fee' && psp.pspFee !== row.psp_fee_amount;
+  return row.kind === 'fee' && cutDiffers(psp.pspFee, row.psp_fee_amount);
 }
 
 async function activeRegions(db: Db): Promise<{ region: Region; timeZone: string }[]> {

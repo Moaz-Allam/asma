@@ -1,0 +1,47 @@
+{
+  "_source": "docs.iyzico.com/ek-servisler/raporlama-servisi (GET /v2/reporting/payment/details), read 2026-12-15; refund entry names to confirm at S1",
+  "status": "success",
+  "locale": "en",
+  "systemTime": 1698048416625,
+  "conversationId": "__CONVERSATION__",
+  "payments": [
+    {
+      "paymentId": "__PAYMENT_ID__",
+      "paymentStatus": 1,
+      "paymentRefundStatus": "__REFUND_STATUS__",
+      "price": "__PRICE__",
+      "paidPrice": "__PAID_PRICE__",
+      "installment": 1,
+      "merchantCommissionRate": 0E-8,
+      "merchantCommissionRateAmount": 0E-8,
+      "iyziCommissionRateAmount": 0.20800000,
+      "iyziCommissionFee": 0.25000000,
+      "paymentConversationId": "__PAYMENT_CONVERSATION__",
+      "fraudStatus": 1,
+      "cardType": "CREDIT_CARD",
+      "cardAssociation": "MASTER_CARD",
+      "cardFamily": "Axess",
+      "binNumber": "552608",
+      "lastFourDigits": "0006",
+      "basketId": "__BASKET__",
+      "currency": "TRY",
+      "connectorName": "mock",
+      "authCode": "514687",
+      "threeDS": true,
+      "phase": "AUTH",
+      "acquirerBankName": "mock",
+      "hostReference": "mock00007iyzihostrfn",
+      "createdDate": "2026-12-15T10:00:00",
+      "cancels": "__CANCELS__",
+      "itemTransactions": [
+        {
+          "paymentTransactionId": "__TX__",
+          "transactionStatus": 2,
+          "price": "__PRICE__",
+          "paidPrice": "__PAID_PRICE__",
+          "refunds": "__REFUNDS__"
+        }
+      ]
+    }
+  ]
+}

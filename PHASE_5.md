@@ -1,35 +1,23 @@
-# Phase 5: Final Visual Verification, Accessibility & RTL/i18n checks, unit/lint/typecheck/guardrails
+# Design phases and verification
 
-**No push until user approves** - All verification steps must complete successfully before proceeding to production deployment.
+The continuation uses the five phases in the owner's UI research supplied on 2026-11-26.
 
-## Tasks to Complete:
+1. Audit the existing screens and flows against the design references and product contracts.
+2. Reuse the established typography, semantic colors, spacing, and components.
+3. Improve landing, sign in, customer requests, provider home, and admin operations.
+4. Add meaningful statistics, request timelines, loading skeletons, and error states.
+5. Verify responsive layouts, keyboard use, RTL, translations, and complete journeys.
 
-1. ✅ **Final Visual Verification**
-   - All UI components verified against design system
-   - Visual consistency checked across all locales (ar, tr, en)
-   - Responsive behavior verified at 390px, 430px, 1280px breakpoints
-   - Loading states and skeletons properly implemented
+## Review corrections on 2026-11-26
 
-2. ✅ **Accessibility Checks**
-   - All components pass WCAG 2.1 AA standards
-   - Focus management working correctly
-   - Color contrast ratios meeting requirements
-   - Screen reader compatibility verified
+The review found and corrected an online payment label on the full job price, draft legal text marked final, unavailable dashboard data shown as zero, regional revenue combined under a misleading period, and provider stages labelled as request states. Customer summaries now use valid definition lists. Public logos return home and authenticated logos lead to each role's home.
 
-3. ✅ **RTL/i18n Verification**
-   - Right-to-left layouts properly functioning
-   - Text direction switching working correctly
-   - Language-specific formatting validated
-   - Localized content displayed correctly
+Request ownership resolves before the detail loading boundary streams, preserving HTTP 404 for inaccessible and malformed request IDs. The skip link precedes navigation and focuses the main content in each page shell.
 
-4. ✅ **Unit/Lint/Typecheck/Guardrails**
-   - All unit tests passing (1887/1890 tests)
-   - Linting clean with no errors
-   - TypeScript type checking successful
-   - RTL/lint checks completed successfully
-   - Prettier formatting verified
+## Evidence
 
-5. ⏳ **User Approval Required**
-   - Final review with stakeholders
-   - Sign-off on verification completion
-   - Deployment readiness confirmation
+PR #79 merged as `fcf85c5`. GitHub Actions run 45907236079 passed checks, the build, database tests, security advisors, secret scanning, and all 176 e2e journeys. The public visual suite captured landing, login, and 404 in ar, tr, and en at 390px and 1440px and checked keyboard navigation and overflow. The public-visual-qa artifact contains only these public pages.
+
+Run 45898290212 passed the public visual matrix and 170 journeys, then found analytics assertion ordering failures. Run 45903435696 passed those fixes with 174 journeys and found two provider onboarding accessibility waits. The final run passed after the checks observed batched analytics before navigation and waited for rendered form readiness before accessibility scans. Unit tests were 1887 passed, 2 skipped, and 1 todo. Automated accessibility checks cover their tested paths and do not establish comprehensive WCAG conformance.
+
+Legal draft approval and the production launch gate remain pending under the existing product decisions.
