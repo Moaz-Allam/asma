@@ -51,7 +51,10 @@ another customer, a provider token, admin.
 
 ## Real calls (a preview on the shared cloud project, after the migration push)
 
-- [ ] Cloud lists the migration; security advisors show only the intended definer RPCs → AC-15
-- [ ] With a real provider token: `POST /rest/v1/rpc/request_offers` and `/rpc/choose_provider` are refused → AC-21
-- [ ] With a real customer token: `GET /rest/v1/applications` returns zero rows; `choose_provider` on another customer's
+- [x] Cloud lists the migration; security advisors show only the intended definer RPCs → AC-15
+- [x] With a real provider token: `POST /rest/v1/rpc/request_offers` and `/rpc/choose_provider` are refused → AC-21
+- [x] With a real customer token: `GET /rest/v1/applications` returns zero rows; `choose_provider` on another customer's
       request returns `not_found` → AC-21
+
+**Run 2026-12-16, production (`aldebyani.vercel.app`, project `lrejqpcgsugjiijuakoq`), real tokens from the owner's sign ins, the publishable key only:** provider: `request_offers` on a real customer request returns null (no offer data), `choose_provider`
+`not_found`. Customer: `applications` `[]`; `choose_provider` on an unknown request `not_found`.
