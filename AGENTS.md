@@ -143,6 +143,10 @@ Product brief: `docs/brief/` (not imported yet, owner step S12). Until then the 
   the agreement after both paid. Migration `20261206090000_structured_address` pushed with the CLI before the merge. Review
   fixes: MapTiler paths out of Sentry, hidden Unicode refused, zod jitless (CSP eval probe). Carry overs in its two reviews.
   Demo accounts and a demo catalog seeded in the cloud for the client. Turkish translated in full (D232, PR #78).
+- 2026-12-16 · **21 merged** (spec 0011-21, PR #80, `cb0e899`, D240 to D244): the admin second step (Supabase Auth MFA, TOTP,
+  `/admin/security`; admin power needs an `aal2` token), runbooks in `docs/runbooks/`, carry overs. Migration
+  `20261210090000_launch_hardening` pushed before the one admin enrolled (D244). Owed: restore drill, load script, retention
+  jobs, staging (S34). Real calls on production recorded in the `verify.md` files (PR #98).
 
 ## Stack (pinned exactly)
 
