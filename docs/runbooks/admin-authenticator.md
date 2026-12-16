@@ -5,6 +5,13 @@ authenticator app (Supabase Auth MFA, TOTP). The database trusts admin power onl
 
 ## The deploy order (once)
 
+0. Before the merge, list every admin in production and keep only the real ones. The first app enrolled on an
+   account wins, so an admin account nobody has enrolled yet can be claimed by whoever holds its password or a
+   reset code (slice review, 2026-12-16). Demo admins from the client demo must go:
+   `select p.id, p.phone, p.full_name from public.profiles p where p.role = 'admin';`
+   Demote or delete each demo or unknown admin (ask the owner first; there is no demotion function yet). Each real
+   admin enrols in person, with the owner, right after the deploy. Every enrolment raises the alert
+   `admin_factor_enrolled` in Sentry: one per admin is expected, any other is checked.
 1. Merge PR #80. Vercel deploys the app with `/admin/security`. The database still has the old `is_admin()`, so the
    console keeps working for anyone who passes the new page.
 2. Check the cloud project has TOTP on: Supabase dashboard, Authentication, Multi factor (TOTP enrol and verify are on
@@ -22,18 +29,26 @@ needs the role), enrols, and the console opens.
 
 ## Daily use
 
-- Every new session asks for the code once. Verifying the code signs out the admin's other sessions.
-- A wrong code shows an error and can be retried; Supabase rate limits the attempts.
+- Every new session asks for the code once.
+- A wrong code shows an error and can be retried; Supabase rate limits the attempts per IP address. An app level
+  lock after several wrong codes (Supabase's MFA verification hook) is a follow up (security review 2026-12-16).
+- An admin with an app cannot change their password through the account page: Auth asks for `aal2` on that change
+  and the account page re-signs in at `aal1`. Until that is built, the owner resets it (Authentication, Users).
 
 ## Lost phone or deleted app
 
-The app cannot remove a factor without a code, by design. The owner removes it in the production project:
+The app cannot remove a factor without a code, by design. The owner removes it in the production project, in this
+order, every time (the steps between removing the factor and enrolling again are the open window):
 
 1. Supabase dashboard, SQL editor. Find the admin: `select id, phone from auth.users where phone = '90…';`
-2. Remove their factors: `delete from auth.mfa_factors where user_id = '<id>';`
-3. Tell the admin to sign in again: they are sent to `/admin/security` and enrol a new app.
-4. Record it in the decision log (who, when, why). If the phone may be in someone else's hands, also change the
-   admin's password and sign them out everywhere (Authentication, Users, the user, "Sign out").
+2. Sign them out everywhere (Authentication, Users, the user, "Sign out") and set a new password for them.
+3. Remove their factors: `delete from auth.mfa_factors where user_id = '<id>';`
+4. With the owner present, the admin signs in with the new password, is sent to `/admin/security` and enrols a new
+   app. The `admin_factor_enrolled` alert fires; it is this one.
+5. Record it in the decision log (who, when, why).
+
+An access token already issued keeps its `aal2` until it expires (about an hour); `is_admin()` reads the claim, not
+the factor table. Step 2 stops the refresh, so the window ends with the token.
 
 ## Adding or removing an admin
 

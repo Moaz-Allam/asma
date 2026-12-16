@@ -57,8 +57,7 @@ function isCodeRefusal(error: { code?: string; status?: number }): boolean {
   return (
     error.code === 'mfa_verification_failed' ||
     error.code === 'mfa_challenge_expired' ||
-    error.code === 'mfa_factor_not_found' ||
-    error.status === 422
+    error.code === 'mfa_factor_not_found'
   );
 }
 

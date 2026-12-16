@@ -12,19 +12,42 @@ Before launch, the production project still holds test and demo accounts (R4: pr
 
 ## Wipe
 
-1. Reset the database to the migrations: `npx supabase db reset --linked`. This drops every table and reapplies
-   every migration in `supabase/migrations`.
+1. Reset the database to the migrations, **without the seed**: `npx supabase db reset --linked --no-seed`. This drops
+   every table and reapplies every migration in `supabase/migrations`. Never leave out `--no-seed`: `config.toml`
+   turns seeding on, and `supabase/seed.sql` is for the local stack only. It turns payments and mail on for TR and
+   creates the Vault secret `fake_psp_allowed = 'true'`, the one fence that stops a fake payment from booking a real
+   fee (reviews 2026-12-16).
 2. Remove the test sign ins: Authentication, Users, delete every user (the reset does not clear `auth.users` on every
    CLI version; check the list is empty).
 3. Empty the private buckets in Storage (`provider-documents`, `report-photos`, `service-agreements`): the reset
    removes the object rows but not always the files.
 4. Seed the launch settings from S17 (fees, windows, retention days, the catalog from B5 and B6) through the admin
    console, never by copying from staging.
-5. Promote the first admin and enrol their app (admin-authenticator.md).
+5. Set the relay's Vault secrets again if the reset removed them (`relay_secret`, `relay_url`, S33), and check the
+   schedules run (relay-stalled.md).
+6. Promote the first admin and enrol their app (admin-authenticator.md).
 
 ## Check
 
-Run in the SQL editor; every count but the seeded settings, regions and catalog must be 0:
+First the fences. Both must hold before anything else:
+
+```sql
+-- No row: the fake payment fence is closed.
+select name from vault.secrets where name = 'fake_psp_allowed';
+-- Each value as S17 says (payments and mail stay 'false' until S37 and S43).
+select region, key, value from public.platform_settings
+ where key in ('payments_enabled', 'emails_enabled') order by 1, 2;
+```
+
+Then every public table. Every count but the seeded settings, regions and catalog must be 0. This lists every table,
+so a table added later is never missed:
+
+```sql
+select format('select %L t, count(*) from %I.%I', schemaname || '.' || tablename, schemaname, tablename)
+  from pg_tables where schemaname = 'public' order by tablename;
+```
+
+Run the statements it prints (joined with `union all`). The quick check for the most important ones:
 
 ```sql
 select 'profiles' t, count(*) from public.profiles

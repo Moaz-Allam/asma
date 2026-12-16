@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   enroll: vi.fn(),
   unenroll: vi.fn(),
   challengeAndVerify: vi.fn(),
+  alert: vi.fn(),
 }));
 
 vi.mock('@/lib/db/server', () => ({
@@ -28,6 +29,7 @@ vi.mock('@/lib/db/server', () => ({
   }),
 }));
 vi.mock('@/lib/observability/server', () => ({ reportServerError: vi.fn() }));
+vi.mock('@/lib/observability/alert', () => ({ raiseAlert: m.alert }));
 vi.mock('@/lib/auth/session', async (original) => {
   const actual = await original<typeof import('@/lib/auth/session')>();
   return {
@@ -67,7 +69,7 @@ function admin(secondStep: 'enrol' | 'verify' | 'done') {
 
 beforeEach(() => {
   m.user.current = null;
-  for (const fn of [m.listFactors, m.enroll, m.unenroll, m.challengeAndVerify]) fn.mockReset();
+  for (const fn of [m.listFactors, m.enroll, m.unenroll, m.challengeAndVerify, m.alert]) fn.mockReset();
   m.unenroll.mockResolvedValue({ data: {}, error: null });
   m.challengeAndVerify.mockResolvedValue({ data: {}, error: null });
 });
@@ -130,6 +132,32 @@ describe('the second step actions', () => {
     });
   });
 
+  it('alert the owner on every enrolment, and only on a verified one', async () => {
+    admin('enrol');
+    m.listFactors.mockResolvedValue(factors(factor(FACTOR, 'unverified')));
+    m.challengeAndVerify.mockResolvedValueOnce({ data: null, error: { code: 'mfa_verification_failed' } });
+    expect(await confirmEnrolmentAction({ factorId: FACTOR, code: '000000' })).toEqual({
+      success: false,
+      error: 'invalid_code',
+    });
+    expect(m.alert).not.toHaveBeenCalled();
+    expect(await confirmEnrolmentAction({ factorId: FACTOR, code: '123456' })).toEqual({
+      success: true,
+      data: { done: true },
+    });
+    expect(m.alert).toHaveBeenCalledWith('admin_factor_enrolled', { recordId: m.user.current?.id });
+  });
+
+  it('treat a 422 that is not a code refusal as a fault (review R-5)', async () => {
+    admin('verify');
+    m.listFactors.mockResolvedValue(factors(factor(FACTOR, 'verified')));
+    m.challengeAndVerify.mockResolvedValue({ data: null, error: { code: 'validation_failed', status: 422 } });
+    expect(await verifySecondStepAction({ code: '123456' })).toEqual({
+      success: false,
+      error: 'action_failed',
+    });
+  });
+
   it('report an Auth fault as action_failed, never as a wrong code', async () => {
     admin('verify');
     m.listFactors.mockResolvedValue(factors(factor(FACTOR, 'verified')));
@@ -179,5 +207,17 @@ describe('the MFA door (lib/auth/mfa)', () => {
   it('throws when Auth cannot list the factors', async () => {
     m.listFactors.mockResolvedValue({ data: null, error: new Error('down') });
     await expect(verifySecondStep('123456')).rejects.toThrow('down');
+  });
+});
+
+describe('only the second step actions run before the second step', () => {
+  it('names admin_first_step in actions/admin-security.ts alone, three times', async () => {
+    const { readdirSync, readFileSync } = await import('node:fs');
+    const uses = readdirSync('actions')
+      .filter((file) => file.endsWith('.ts'))
+      .flatMap((file) =>
+        [...readFileSync(`actions/${file}`, 'utf8').matchAll(/'admin_first_step'/g)].map(() => file),
+      );
+    expect(uses).toEqual(['admin-security.ts', 'admin-security.ts', 'admin-security.ts']);
   });
 });

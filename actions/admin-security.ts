@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 import { fail, guardedAction } from '@/lib/auth/action';
 import { confirmEnrolment, startEnrolment, TOTP_CODE, verifySecondStep } from '@/lib/auth/mfa';
+import { raiseAlert } from '@/lib/observability/alert';
 
 /**
  * The admin's second step (spec 0011-21 AC-1, D240). These three are the only admin actions open before the second
@@ -33,6 +34,8 @@ export const confirmEnrolmentAction = guardedAction(
     if (user.secondStep !== 'enrol') return fail('already_enrolled');
     const result = await confirmEnrolment(input.factorId, input.code);
     if (result !== 'ok') return fail(result);
+    // The first app wins, so the owner hears of every enrolment (security review: a first factor in the wrong hands).
+    raiseAlert('admin_factor_enrolled', { recordId: user.id });
     return { done: true as const };
   },
 );

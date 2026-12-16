@@ -23,3 +23,9 @@ into production, and the pre launch wipe has to remove them.
 6. Redeploy a preview and production; both boot. Then wipe production (wipe-test-data.md).
 
 Load checks (AC-5) and any test with many users run on staging only.
+
+## Limits of the ref check
+
+`lib/deployment.ts` reads the project ref from `NEXT_PUBLIC_SUPABASE_URL` only when it is `https://<ref>.supabase.co`.
+A custom Supabase domain gives no ref, and the check passes it (code review 2026-12-16). If a custom domain is ever
+set, extend the check before relying on it.

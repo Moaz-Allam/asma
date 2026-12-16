@@ -418,6 +418,7 @@ All env vars defined in `.env.local` for development, validated at startup. Neve
 | Variable | Used in | Secret |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | `lib/db/client.ts` | No |
+| `SUPABASE_PRODUCTION_REF` / `SUPABASE_STAGING_REF` | `lib/deployment.ts` (spec 0011-21 AC-2: production must not use the staging ref, a preview not the production one; optional until S34) | No |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `lib/db/client.ts` | No |
 | `SUPABASE_SERVICE_ROLE_KEY` | `lib/db/admin.ts` | **Yes** |
 | `SUPABASE_DB_POOL_URL` | server data access; **optional until a direct Postgres consumer exists** (D38), shape validated when present | **Yes** |

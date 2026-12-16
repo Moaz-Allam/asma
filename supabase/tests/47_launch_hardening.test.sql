@@ -10,7 +10,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(25);
+SELECT plan(28);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -102,11 +102,49 @@ SELECT is(pg_temp.call_as('ad', 'aal1', 'SELECT public.handle_report(NULL::uuid,
 SELECT is(pg_temp.call_as('ad', 'aal1', 'SELECT public.publish_pricing_formula(NULL::uuid, NULL::integer, NULL::bigint, NULL::jsonb)::text'), 'forbidden',
           'publish_pricing_formula refuses an aal1 admin');
 
+-- Every other function an authenticated user may call whose body asks is_admin() (slice and security reviews): called
+-- with NULL arguments as an aal1 admin, each answers 'forbidden', or 'false' for a storage read check
+-- (agreement_read_allowed, report_photo_allowed; admin_may_read is proved for aal1 on its own above).
+CREATE FUNCTION pg_temp.is_admin_callers_not_refusing() RETURNS SETOF text LANGUAGE plpgsql AS $$
+DECLARE
+  f record;
+  v_out text;
+BEGIN
+  FOR f IN
+    SELECT p.proname,
+           (SELECT string_agg('NULL::' || format_type(t, NULL), ', ' ORDER BY o)
+              FROM unnest(p.proargtypes::oid[]) WITH ORDINALITY AS a(t, o)) AS args
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'public'
+       AND p.prosrc LIKE '%is_admin()%'
+       AND p.proname <> 'is_admin'
+       AND p.prokind = 'f'
+       AND has_function_privilege('authenticated', p.oid, 'EXECUTE')
+  LOOP
+    v_out := pg_temp.call_as('ad', 'aal1', format('SELECT public.%I(%s)::text', f.proname, coalesce(f.args, '')));
+    IF v_out IS NULL OR v_out NOT IN ('forbidden', 'false') THEN
+      RETURN NEXT f.proname || ' -> ' || coalesce(v_out, 'null');
+    END IF;
+  END LOOP;
+END $$;
+
+SELECT ok((SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+            WHERE n.nspname = 'public' AND p.prosrc LIKE '%is_admin()%' AND p.proname NOT LIKE 'admin\_%'
+              AND has_function_privilege('authenticated', p.oid, 'EXECUTE')) >= 8,
+          'the is_admin() sweep reaches beyond the admin_* names (8 or more)');
+SELECT is_empty($$ SELECT * FROM pg_temp.is_admin_callers_not_refusing() $$,
+  'every function that asks is_admin() refuses an aal1 admin (forbidden, or false for a read check)');
+
 -- ── 3. Every admin policy refuses an aal1 admin ──────────────────────────────
 SELECT is_empty(
   $$ SELECT schemaname || '.' || tablename || '.' || policyname FROM pg_policies
       WHERE coalesce(qual, '') || coalesce(with_check, '') LIKE '%app_metadata%' $$,
   'no policy decides admin power from the token''s app_metadata (all go through is_admin())');
+SELECT is_empty(
+  $$ SELECT schemaname || '.' || tablename || '.' || policyname FROM pg_policies
+      WHERE coalesce(qual, '') || coalesce(with_check, '') ~ '''admin''' $$,
+  'no policy (public or storage) compares a role with ''admin'' itself: admin power is only is_admin(), so aal2');
 SELECT is(pg_temp.call_as('ad', 'aal1', 'SELECT count(*)::text FROM public.profiles'), '1',
           'an aal1 admin reads only their own profile');
 SELECT ok(pg_temp.call_as('ad', 'aal2', 'SELECT count(*)::text FROM public.profiles')::integer >= 2,

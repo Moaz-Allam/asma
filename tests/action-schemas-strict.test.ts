@@ -24,41 +24,95 @@ vi.mock('@/lib/auth/action', async (original) => {
 });
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
+type Inner = { _zod: { def: Def } };
 type Def = {
   type: string;
-  catchall?: { _zod: { def: Def } };
-  options?: { _zod: { def: Def } }[];
-  in?: { _zod: { def: Def } };
-  innerType?: { _zod: { def: Def } };
-  left?: { _zod: { def: Def } };
-  right?: { _zod: { def: Def } };
+  catchall?: Inner;
+  shape?: Record<string, Inner>;
+  element?: Inner;
+  options?: Inner[];
+  in?: Inner;
+  out?: Inner;
+  innerType?: Inner;
+  left?: Inner;
+  right?: Inner;
+  keyType?: Inner;
+  valueType?: Inner;
+  items?: Inner[];
+  rest?: Inner | null;
 };
 
-/** Where an object accepts unknown keys, a path to it; else null. Walks unions, pipes, defaults and intersections. */
+/** Leaves: nothing inside them can hold an object. */
+const LEAVES = new Set([
+  'string',
+  'number',
+  'int',
+  'bigint',
+  'boolean',
+  'date',
+  'enum',
+  'literal',
+  'null',
+  'undefined',
+  'void',
+  'never',
+  'nan',
+  'unknown',
+  'any',
+  'template_literal',
+  'success',
+  // `z.instanceof(FormData)` (markAllNoticesRead's form post): an opaque check with no keys to accept.
+  'custom',
+]);
+
+/**
+ * Where an object accepts unknown keys, a path to it; else null. Walks every object's shape, arrays, records, tuples,
+ * unions, intersections, pipes and wrappers (review R-9). A schema type this walk does not know fails the test, so a
+ * new wrapper can never pass unchecked.
+ */
 function looseAt(def: Def, path: string): string | null {
+  const walk = (inner: Inner | null | undefined, at: string) => (inner ? looseAt(inner._zod.def, at) : null);
   switch (def.type) {
-    case 'object':
-      return def.catchall?._zod.def.type === 'never' ? null : path;
-    case 'union':
-      for (const [i, option] of (def.options ?? []).entries()) {
-        const found = looseAt(option._zod.def, `${path}|${i}`);
+    case 'object': {
+      if (def.catchall?._zod.def.type !== 'never') return path;
+      for (const [key, value] of Object.entries(def.shape ?? {})) {
+        const found = walk(value, `${path}.${key}`);
         if (found) return found;
       }
       return null;
+    }
+    case 'array':
+      return walk(def.element, `${path}[]`);
+    case 'record':
+      return walk(def.valueType, `${path}{}`);
+    case 'tuple':
+      for (const [i, item] of (def.items ?? []).entries()) {
+        const found = walk(item, `${path}[${i}]`);
+        if (found) return found;
+      }
+      return walk(def.rest, `${path}[...]`);
+    case 'union':
+      for (const [i, option] of (def.options ?? []).entries()) {
+        const found = walk(option, `${path}|${i}`);
+        if (found) return found;
+      }
+      return null;
+    case 'intersection':
+      return walk(def.left, `${path}&l`) ?? walk(def.right, `${path}&r`);
     case 'pipe':
-      return def.in ? looseAt(def.in._zod.def, path) : null;
+      return walk(def.in, path) ?? walk(def.out, path);
     case 'default':
+    case 'prefault':
     case 'optional':
     case 'nullable':
+    case 'nonoptional':
     case 'readonly':
-      return def.innerType ? looseAt(def.innerType._zod.def, path) : null;
-    case 'intersection':
-      return (
-        (def.left ? looseAt(def.left._zod.def, `${path}&l`) : null) ??
-        (def.right ? looseAt(def.right._zod.def, `${path}&r`) : null)
-      );
-    default:
+    case 'catch':
+      return walk(def.innerType, path);
+    case 'transform':
       return null;
+    default:
+      return LEAVES.has(def.type) ? null : `${path} (unknown schema type ${def.type})`;
   }
 }
 
@@ -71,7 +125,8 @@ describe('every guardedAction schema is strict (R24 item 3)', () => {
     // Importing every action module is slow under a full parallel run.
   }, 60_000);
 
-  it('refuses unknown keys at the top of every action input', () => {
+  it('refuses unknown keys anywhere in every action input', () => {
+    expect(seen.length).toBeGreaterThan(30);
     const loose = seen
       .map(({ name, schema }) => ({ name, at: looseAt((schema as z.ZodType)._zod.def as Def, 'input') }))
       .filter((entry) => entry.at !== null);

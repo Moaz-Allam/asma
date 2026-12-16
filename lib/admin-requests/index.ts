@@ -193,15 +193,33 @@ async function alertOnManyViews(adminId: string): Promise<void> {
     const result = await call('admin_address_views_last_hour', {});
     if ('ok' in result) return;
     const count = z.number().int().nonnegative().parse(result.data);
-    if (count >= ADDRESS_VIEWS_ALERT_AT) raiseAlert('address_views_high', { recordId: adminId });
+    // Once, as the hour crosses the line, not on every view after it (review R-7).
+    if (count === ADDRESS_VIEWS_ALERT_AT) raiseAlert('address_views_high', { recordId: adminId });
   } catch (error) {
+    if (isMissingFunction(error)) return;
     reportServerError('adminAddressViews', error);
   }
 }
 
+/**
+ * True for PostgREST's "no such function" (PGRST202) or Postgres' 42883. Between the deploy and the push of
+ * `20261210090000_launch_hardening` (the runbook's order) the two count functions do not exist yet; that window is
+ * expected and reports nothing (review R-2).
+ */
+function isMissingFunction(error: unknown): boolean {
+  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null;
+  return code === 'PGRST202' || code === '42883';
+}
+
 /** R21 F2: the rail's open flag badge, a count only. */
 export async function openFlagsCount(): Promise<number> {
-  const result = await call('admin_flags_open_count', {});
+  let result: Awaited<ReturnType<typeof call>>;
+  try {
+    result = await call('admin_flags_open_count', {});
+  } catch (error) {
+    if (isMissingFunction(error)) return 0;
+    throw error;
+  }
   if ('ok' in result) throw new Error(`admin_flags_open_count refused: ${result.code}`);
   return z.number().int().nonnegative().parse(result.data);
 }

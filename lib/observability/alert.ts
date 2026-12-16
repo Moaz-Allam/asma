@@ -86,7 +86,11 @@ export type AlertReason =
   | 'email_driver_off'
   // R21 I-1 (security review of 16): one admin opened more street lines in the last hour than
   // ADDRESS_VIEWS_ALERT_AT in lib/admin-requests. The record is the admin's user id (an internal id).
-  | 'address_views_high';
+  | 'address_views_high'
+  // Spec 0011-21 AC-1 (security review): an admin account enrolled an authenticator app. Expected once per admin; any
+  // other enrolment (a lost phone recovered, or a first factor in the wrong hands) is for the owner to check. The
+  // record is the admin's user id.
+  | 'admin_factor_enrolled';
 
 export type AlertCause = 'error' | 'missing' | 'not_boolean' | 'timeout';
 

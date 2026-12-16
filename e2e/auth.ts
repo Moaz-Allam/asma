@@ -142,6 +142,10 @@ async function freshCode(page: Page, phone: string, secret: string): Promise<str
  */
 export async function passAdminSecondStep(page: Page, phone: string) {
   const start = page.locator('#second-step-start');
+  // The page shows one of the two first (review R-10): wait for it before choosing a branch.
+  await expect(page.locator('#second-step-start, #second-step-code').first()).toBeVisible({
+    timeout: 20_000,
+  });
   let secret: string;
   if (await start.isVisible()) {
     await expect(start).toBeEnabled();

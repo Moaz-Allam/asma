@@ -113,7 +113,10 @@ export async function requireAdminFirstStep(): Promise<RoleUser> {
   return { ...user, role: 'admin' };
 }
 
-/** Where an admin without the second step goes, keeping the page they asked for (spec 0011-21 AC-1). */
+/**
+ * Where an admin without the second step goes (spec 0011-21 AC-1). The page they asked for is not kept: after the step
+ * the form opens `/admin` (review R-4, accepted; a `next` path is a later nicety).
+ */
 export const ADMIN_SECURITY_PATH = '/admin/security';
 
 /**

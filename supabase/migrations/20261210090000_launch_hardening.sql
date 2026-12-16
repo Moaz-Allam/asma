@@ -48,6 +48,8 @@ create index if not exists provider_zones_provider_region_idx on public.provider
 create index if not exists quality_flags_provider_region_idx on public.quality_flags (provider_id, region);
 create index if not exists rating_hides_rating_region_idx on public.rating_hides (rating_id, region);
 create index if not exists ratings_application_request_idx on public.ratings (application_id, request_id);
+-- The composite leads with application_id, so 17's single column index is redundant (code review R-6).
+drop index if exists public.ratings_application_idx;
 create index if not exists ratings_request_region_customer_idx on public.ratings (request_id, region, customer_id);
 create index if not exists service_agreements_application_idx on public.service_agreements (application_id, request_id);
 create index if not exists test_phones_region_idx on public.test_phones (region);
@@ -160,6 +162,8 @@ begin
 end;
 $$;
 
+comment on function public.admin_address_views_last_hour() is
+  'R21 I-1, spec 0011-21: the caller''s own request.address_viewed rows of the last hour, for the address_views_high alert. Admin only (is_admin(), so aal2).';
 revoke all on function public.admin_address_views_last_hour() from public, anon, authenticated, service_role;
 grant execute on function public.admin_address_views_last_hour() to authenticated;
 
@@ -184,6 +188,8 @@ begin
 end;
 $$;
 
+comment on function public.admin_flags_open_count() is
+  'R21 F2, spec 0011-21: the number of open deadline flags, for the admin rail''s badge. Admin only (is_admin(), so aal2).';
 revoke all on function public.admin_flags_open_count() from public, anon, authenticated, service_role;
 grant execute on function public.admin_flags_open_count() to authenticated;
 

@@ -78,7 +78,7 @@ export function clientMessages(messages: AbstractIntlMessages): AbstractIntlMess
   }
   // R25 (4): `Quality.admin` is admin's dialog copy; every other page gets `Quality` without it.
   const quality = picked.Quality;
-  if (typeof quality === 'object' && 'admin' in quality) {
+  if (typeof quality === 'object' && quality !== null && 'admin' in quality) {
     picked.Quality = Object.fromEntries(Object.entries(quality).filter(([key]) => key !== 'admin'));
   }
   if (typeof landing === 'object') {

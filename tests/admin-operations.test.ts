@@ -295,6 +295,21 @@ describe('lib/admin-requests (R-11)', () => {
     await showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID });
     expect(m.rpc).toHaveBeenLastCalledWith('admin_address_views_last_hour', {});
     expect(m.alert).toHaveBeenCalledWith('address_views_high', { recordId: ADMIN_ID });
+    // Once per crossing: the views after the line raise nothing more (review R-7).
+    m.alert.mockReset();
+    m.rpc
+      .mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' }))
+      .mockResolvedValueOnce(ok(ADDRESS_VIEWS_ALERT_AT + 1));
+    await showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID });
+    expect(m.alert).not.toHaveBeenCalled();
+    // Before the migration is pushed the count function does not exist: silent (review R-2).
+    m.report.mockClear();
+    m.rpc.mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' })).mockResolvedValueOnce({
+      data: null,
+      error: { code: 'PGRST202', message: 'Could not find the function' },
+    });
+    await showAddress({ requestId: REQUEST, reason: 'The provider is lost.', adminId: ADMIN_ID });
+    expect(m.report).not.toHaveBeenCalled();
     // A failed count never stops the view; it is reported.
     m.rpc.mockResolvedValueOnce(ok({ line: 'Moda Cad. No 7' })).mockRejectedValueOnce(new Error('down'));
     expect(
@@ -312,6 +327,11 @@ describe('lib/admin-requests (R-11)', () => {
     expect(m.rpc).toHaveBeenCalledWith('admin_flags_open_count', {});
     m.rpc.mockResolvedValueOnce(ok(-1));
     await expect(openFlagsCount()).rejects.toThrow();
+    m.rpc.mockResolvedValueOnce({
+      data: null,
+      error: { code: 'PGRST202', message: 'Could not find the function' },
+    });
+    expect(await openFlagsCount()).toBe(0);
   });
 
   it('lists and clears flags', async () => {
