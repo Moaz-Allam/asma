@@ -110,7 +110,7 @@ SELECT extensions.dblink_exec(pg_temp.conn(), $$
   SELECT ('00000000-0000-0000-0000-0000001900f' || g)::uuid, 'TR', ('00000000-0000-0000-0000-0000001900e' || g)::uuid,
          '00000000-0000-0000-0000-000000190001', 'An offer for the money races, long enough.'
     FROM generate_series(1, 6) g;
-  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000001900c1", "role": "authenticated"}', true);
+  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000001900c1", "role": "authenticated", "aal": "aal2"}', true);
   SELECT public.choose_provider(('00000000-0000-0000-0000-0000001900e' || g)::uuid, ('00000000-0000-0000-0000-0000001900f' || g)::uuid, 'draft-2')
     FROM generate_series(1, 6) g;
   SELECT public.start_checkout(public.open_fee(('00000000-0000-0000-0000-0000001900e' || g)::uuid, 'commission'), 'tr', NULL)
@@ -175,7 +175,7 @@ SELECT pg_temp.one($$ SELECT public.mark_checkout_failed(a.id, 'psp_failed')::te
                        WHERE f.request_id = '00000000-0000-0000-0000-0000001900e3' $$);
 SELECT extensions.dblink_exec('a', 'RESET ROLE');
 SELECT extensions.dblink_exec('a', 'SET ROLE authenticated');
-SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001900c1", "role": "authenticated"}' $$);
+SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001900c1", "role": "authenticated", "aal": "aal2"}' $$);
 SELECT extensions.dblink_exec('a', 'BEGIN');
 SELECT is((SELECT r FROM extensions.dblink('a', $$ SELECT public.cancel_request('00000000-0000-0000-0000-0000001900e3', NULL)::text $$) AS t(r text)),
   '{"status": "ok"}', 'AC-14: the customer cancels E3, still uncommitted');
@@ -189,7 +189,7 @@ SELECT count(*) FROM extensions.dblink_get_result('b', false) AS t(r text);
 -- ── a payment first: the cancel that waits finishes after it ─────────────────
 SELECT extensions.dblink_exec('b', 'RESET ROLE');
 SELECT extensions.dblink_exec('b', 'SET ROLE authenticated');
-SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001900c1", "role": "authenticated"}' $$);
+SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001900c1", "role": "authenticated", "aal": "aal2"}' $$);
 SELECT extensions.dblink_exec('a', 'RESET ROLE');
 SELECT extensions.dblink_exec('a', 'SET ROLE service_role');
 SELECT extensions.dblink_exec('a', 'BEGIN');

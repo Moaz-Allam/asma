@@ -109,6 +109,11 @@ const EnvSchema = z.object({
   // Auth is the only caller of siteverify, so the app holds none.
   NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().min(1).optional(),
 
+  // ── Code channel (D236) ───────────────────────────────────────────────────
+  // `on`: sign in codes go by WhatsApp first, with SMS one tap away. Off (unset) until the WhatsApp sender
+  // is approved and attached to the Twilio Verify service in Supabase Auth (owner step); then set `on`.
+  OTP_WHATSAPP: z.enum(['on', 'off'], 'must be on or off, or unset').optional(),
+
   // ── The optional map (spec 0011-20b AC-10) ────────────────────────────────
   // Public by design and locked to our domains in MapTiler (S46). Optional everywhere: without it the map
   // button hides and the typed address fields work alone. Read only through lib/maps (lint).
@@ -147,7 +152,6 @@ const EnvSchema = z.object({
       message: 'must be https://sandbox-api.iyzipay.com or https://api.iyzipay.com, with no trailing slash',
     })
     .optional(),
-  IYZICO_WEBHOOK_SECRET: z.string().min(1).optional(),
 
   // ── The relay (lib/relay, spec 0011-08 AC-5) ─────────────────────────────
   // SECRET: the x-relay-secret header pg_net sends (S33). Read only by lib/relay (lint). Without it the

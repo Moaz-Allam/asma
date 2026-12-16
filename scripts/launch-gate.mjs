@@ -5,10 +5,11 @@
  * Run at gate G3, not in CI: while we build, the temporary content is expected. Fails while any Turkish
  * string still awaits the translator (`[tr] `, D58), any legal text is still a draft (`[draft] `), the
  * landing page still shows sample data or borrowed photos (D109), or the real site address is not set
- * (spec 0005 AC-35). Run it with production's `APP_SITE_URL` in the environment.
+ * (spec 0005 AC-35), or an iyzico fixture is still written from the docs rather than recorded in the sandbox (spec
+ * 0011-08b, review 2026-12-15). Run it with production's `APP_SITE_URL` in the environment.
  */
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const LOCALES = ['ar', 'tr', 'en'];
@@ -51,6 +52,41 @@ function main() {
   if (/BORROWED_PHOTOS = true/.test(samples)) {
     failed = true;
     console.error('launch:gate: public/landing/ still holds borrowed photos (BORROWED_PHOTOS = true, D109).');
+  }
+  const company = readFileSync(join(process.cwd(), 'lib', 'legal', 'company.ts'), 'utf8');
+  // Mirrors REQUIRED_COMPANY_FIELDS: a sole proprietor shows the tax office and tax number in place of MERSİS.
+  const required = /LEGAL_FORM: LegalForm = 'sole_proprietor'/.test(company)
+    ? ['tradeName', 'taxOffice', 'taxNumber', 'address', 'kep', 'email', 'phone']
+    : ['tradeName', 'mersis', 'address', 'kep', 'email', 'phone'];
+  const missing = required.filter((field) => new RegExp(`\\b${field}: (null|'\\s*')`).test(company));
+  if (missing.length > 0) {
+    failed = true;
+    console.error(
+      `launch:gate: lib/legal/company.ts still misses ${missing.join(', ')} (iyzico's contact section, D235).`,
+    );
+  }
+  const review = readFileSync(join(process.cwd(), 'lib', 'legal', 'review.ts'), 'utf8');
+  if (!/LEGAL_REVIEWED = true/.test(review)) {
+    failed = true;
+    console.error(
+      'launch:gate: the legal texts await the lawyer (B10): lib/legal/review.ts says LEGAL_REVIEWED = false.',
+    );
+  }
+  // Spec 0011-08b (review 2026-12-15): the driver's tests prove only that it agrees with the recorded fixtures, so
+  // every fixture must come from a sandbox recording (S1, B3) before money moves.
+  const fixtures = join(process.cwd(), 'tests', 'fixtures', 'iyzico');
+  if (existsSync(fixtures)) {
+    const fromDocs = readdirSync(fixtures)
+      .filter((name) => name.endsWith('.json'))
+      .filter((name) =>
+        /docs\.iyzico\.com/.test(JSON.parse(readFileSync(join(fixtures, name), 'utf8'))._source ?? ''),
+      );
+    if (fromDocs.length > 0) {
+      failed = true;
+      console.error(
+        `launch:gate: ${fromDocs.length} iyzico fixture(s) still from the docs, not the sandbox (S1, B3): ${fromDocs.join(', ')}.`,
+      );
+    }
   }
   if (!process.env.APP_SITE_URL) {
     failed = true;

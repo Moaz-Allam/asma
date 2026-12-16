@@ -52,6 +52,11 @@ script carries the nonce, a token arrives, the send button enables, and no CSP v
 - [ ] The Sentry and PostHog events from this run hold no phone number and no code → AC-22
 - [ ] `/api/health` is 200 and no new CSP report arrived → AC-23
 
+**Run 2026-12-16, production (`aldebyani.vercel.app`, project `lrejqpcgsugjiijuakoq`), real tokens from the owner's sign ins, the publishable key only (part):** with the public key and no Turnstile token, `POST /auth/v1/signup` (email and password), `/signup`
+(phone and password), `/otp` and `/token?grant_type=password` each answer 400 `captcha_failed`, and no SMS is sent. `/continue`
+with `next=https://evil.example`, `//evil.example` and `/\evil.example` lands on the role's own home. **Owed:** the real SMS items
+(S20, S22), the foreign number with a solved token, the limits.
+
 ## Local stack
 
 - [x] Real local calls prove the hook fires on `/otp` for a new number, with the exact error Auth returns

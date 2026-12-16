@@ -14,13 +14,17 @@ import {
   type FakeOutcome,
   type FakeState,
 } from '@/lib/psp/fake';
-import { createIyzicoAdapter } from '@/lib/psp/iyzico';
+import { createRefusingIyzicoAdapter } from '@/lib/psp/iyzico';
 import { createOffAdapter } from '@/lib/psp/off';
 
+import { createIyzicoSim, SIM_API_KEY, SIM_BASE, SIM_SECRET } from './fixtures/iyzico/sim';
+
 /**
- * Spec 0011-08 AC-1, AC-2, AC-4, AC-11, AC-15, R-2, R-14, R-15: the PSP contract. One suite states what every
- * adapter must do; it runs against the fake now, and against the iyzico adapter on recorded S1 responses in 08b.
- * Then the fake's own outcomes, the `off` driver, the iyzico slot, and the 15 second timeout.
+ * Spec 0011-08 AC-1, AC-2, AC-4, AC-11, AC-15, R-2, R-14, R-15 and 0011-08b AC-12: the PSP contract. One suite
+ * states what every adapter must do; it runs against the fake and against the iyzico adapter over an in-memory
+ * iyzico that answers from recorded fixtures (`tests/fixtures/iyzico`, iyzico's documented examples until S1).
+ * Then the fake's own outcomes, the `off` driver, the iyzico slot, and the 15 second timeout. iyzico's own cases
+ * live in `psp-iyzico.test.ts`.
  */
 
 const ATTEMPT = '11111111-1111-4111-8111-111111111111';
@@ -35,7 +39,14 @@ const request: CheckoutRequest = {
   currency: 'TRY',
   locale: 'tr',
   callbackUrl: `${ORIGIN}/api/psp/callback`,
-  buyer: { id: 'p', fullName: 'Ad Soyad', email: 'a@example.test', city: 'Istanbul', ip: '10.0.0.1' },
+  buyer: {
+    id: 'p',
+    fullName: 'Ad Soyad',
+    email: 'a@example.test',
+    phone: '+905551112233',
+    city: 'Istanbul',
+    ip: '10.0.0.1',
+  },
 };
 
 function memoryStore() {
@@ -54,22 +65,48 @@ function memoryStore() {
 type Harness = {
   adapter: PspAdapter;
   /** Make the buyer pay (or fail) on the card page for this token. */
-  pay(token: string, outcome: FakeOutcome): Promise<void>;
-  /** A webhook body the PSP would sign, and its headers. */
-  webhook(body: string, valid: boolean): { rawBody: string; headers: Headers };
+  pay(token: string, outcome: 'success' | 'failure'): Promise<void>;
+  /** A webhook the PSP would send for this token and payment, signed unless `valid` is false. */
+  webhook(
+    fields: { token: string; paymentId: string },
+    valid: boolean,
+  ): { rawBody: string; headers: Headers };
+  /** iyzico reads an unknown token as expired only for codes the sandbox names (0011-08b X-2). */
+  unknownTokenExpires: boolean;
 };
 
-function fakeHarness(now: () => number = Date.now): Harness {
+type FakeHarness = Omit<Harness, 'pay'> & { pay(token: string, outcome: FakeOutcome): Promise<void> };
+
+function fakeHarness(now: () => number = Date.now): FakeHarness {
   const { store } = memoryStore();
   return {
     adapter: createFakeAdapter({ store, origin: ORIGIN, now }),
     // The fake keys its state by the attempt id its token carries.
     pay: (token, outcome) =>
       store.set(parseFakeToken(token)?.attemptId ?? token, { outcome, retrieves: 0, refunds: {} }),
-    webhook: (body, valid) => ({
-      rawBody: body,
-      headers: new Headers({ [FAKE_SIGNATURE_HEADER]: valid ? fakeSignature(body) : 'f'.repeat(64) }),
+    webhook: (fields, valid) => fakeWebhook(JSON.stringify({ eventId: 'e-1', ...fields }), valid),
+    unknownTokenExpires: true,
+  };
+}
+
+function fakeWebhook(body: string, valid: boolean) {
+  return {
+    rawBody: body,
+    headers: new Headers({ [FAKE_SIGNATURE_HEADER]: valid ? fakeSignature(body) : 'f'.repeat(64) }),
+  };
+}
+
+function iyzicoHarness(): Harness {
+  const sim = createIyzicoSim();
+  return {
+    adapter: createPsp({
+      driver: 'iyzico',
+      origin: ORIGIN,
+      iyzico: { apiKey: SIM_API_KEY, secretKey: SIM_SECRET, baseUrl: SIM_BASE, fetch: sim.fetch },
     }),
+    pay: async (token, outcome) => sim.pay(token, outcome),
+    webhook: (fields, valid) => sim.webhook(fields, valid),
+    unknownTokenExpires: false,
   };
 }
 
@@ -82,7 +119,10 @@ const code = async (promise: Promise<unknown>) => {
   }
 };
 
-describe.each([['fake', () => fakeHarness()]])('the PSP contract: %s', (_name, make) => {
+describe.each([
+  ['fake', () => fakeHarness()],
+  ['iyzico', () => iyzicoHarness()],
+])('the PSP contract: %s', (_name, make) => {
   it('opens a card page on one of its own hosts, and a token', async () => {
     const { adapter } = make();
     const page = await adapter.initializeCheckout(request);
@@ -111,7 +151,7 @@ describe.each([['fake', () => fakeHarness()]])('the PSP contract: %s', (_name, m
     });
     if (result.status !== 'paid') throw new Error('not paid');
     expect(Number.isSafeInteger(result.pspFee)).toBe(true);
-    expect(result.pspPaymentId.length).toBeLessThanOrEqual(200);
+    expect(result.pspPaymentId.length).toBeLessThanOrEqual(150);
   });
 
   it('a failed page is failed', async () => {
@@ -121,8 +161,13 @@ describe.each([['fake', () => fakeHarness()]])('the PSP contract: %s', (_name, m
     expect((await h.adapter.retrieveCheckout(page.token)).status).toBe('failed');
   });
 
-  it('a token it never issued is expired (R-2)', async () => {
-    expect((await make().adapter.retrieveCheckout('no-such-token')).status).toBe('expired');
+  it('a token it never issued is expired (R-2), or tried again until the sandbox names the code (X-2)', async () => {
+    const h = make();
+    if (h.unknownTokenExpires) {
+      expect((await h.adapter.retrieveCheckout('no-such-token')).status).toBe('expired');
+    } else {
+      expect(await code(h.adapter.retrieveCheckout('no-such-token'))).toBe('psp_error');
+    }
   });
 
   it('refunds once: a second refund returns the same id with no new refund (AC-11)', async () => {
@@ -131,7 +176,12 @@ describe.each([['fake', () => fakeHarness()]])('the PSP contract: %s', (_name, m
     await h.pay(page.token, 'success');
     const paid = await h.adapter.retrieveCheckout(page.token);
     if (paid.status !== 'paid') throw new Error('not paid');
-    const refund = { pspPaymentId: paid.pspPaymentId, amount: paid.amount, currency: paid.currency };
+    const refund = {
+      pspPaymentId: paid.pspPaymentId,
+      amount: paid.amount,
+      currency: paid.currency,
+      reference: 'r-1',
+    };
     const first = await h.adapter.refundPayment(refund);
     const second = await h.adapter.refundPayment(refund);
     expect(first.existing).toBe(false);
@@ -145,13 +195,19 @@ describe.each([['fake', () => fakeHarness()]])('the PSP contract: %s', (_name, m
     await h.pay(page.token, 'success');
     const paid = await h.adapter.retrieveCheckout(page.token);
     if (paid.status !== 'paid') throw new Error('not paid');
-    await h.adapter.refundPayment({ pspPaymentId: paid.pspPaymentId, amount: paid.amount, currency: 'TRY' });
+    await h.adapter.refundPayment({
+      pspPaymentId: paid.pspPaymentId,
+      amount: paid.amount,
+      currency: 'TRY',
+      reference: 'r-1',
+    });
     expect(
       await code(
         h.adapter.refundPayment({
           pspPaymentId: paid.pspPaymentId,
           amount: paid.amount - 1,
           currency: 'TRY',
+          reference: 'r-2',
         }),
       ),
     ).toBe('reconcile_mismatch');
@@ -170,7 +226,12 @@ describe.each([['fake', () => fakeHarness()]])('the PSP contract: %s', (_name, m
       pspFee: paid.pspFee,
       refundedAmount: 0,
     });
-    await h.adapter.refundPayment({ pspPaymentId: paid.pspPaymentId, amount: paid.amount, currency: 'TRY' });
+    await h.adapter.refundPayment({
+      pspPaymentId: paid.pspPaymentId,
+      amount: paid.amount,
+      currency: 'TRY',
+      reference: 'r-1',
+    });
     expect(await h.adapter.retrievePayment(paid.pspPaymentId)).toMatchObject({
       status: 'refunded',
       refundedAmount: 12_345,
@@ -179,30 +240,36 @@ describe.each([['fake', () => fakeHarness()]])('the PSP contract: %s', (_name, m
 
   it('a webhook with a bad signature refuses webhook_invalid (AC-9)', async () => {
     const h = make();
-    const input = h.webhook(JSON.stringify({ eventId: 'e-1', token: 't' }), false);
+    const input = h.webhook({ token: 't', paymentId: '1' }, false);
     expect(await code(h.adapter.verifyWebhook(input))).toBe('webhook_invalid');
   });
 
-  it('a signed webhook gives its event id, token and payment id', async () => {
+  it('a signed webhook gives its token, payment id and the same key each time it is sent', async () => {
     const h = make();
-    const input = h.webhook(JSON.stringify({ eventId: 'e-1', token: 't-1', paymentId: 'p-1' }), true);
-    expect(await h.adapter.verifyWebhook(input)).toMatchObject({
-      eventKey: 'e-1',
-      token: 't-1',
-      pspPaymentId: 'p-1',
-    });
-  });
-
-  it('a webhook without an event id is keyed by the SHA-256 of its raw body (R-15)', async () => {
-    const h = make();
-    const body = JSON.stringify({ token: 't-1' });
-    const event = await h.adapter.verifyWebhook(h.webhook(body, true));
-    expect(event.eventKey).toBe(createHash('sha256').update(body).digest('hex'));
+    const first = await h.adapter.verifyWebhook(h.webhook({ token: 't-1', paymentId: '2088' }, true));
+    const again = await h.adapter.verifyWebhook(h.webhook({ token: 't-1', paymentId: '2088' }, true));
+    expect(first).toMatchObject({ token: 't-1', pspPaymentId: '2088' });
+    expect(first.eventKey.length).toBeGreaterThan(0);
+    expect(first.eventKey.length).toBeLessThanOrEqual(200);
+    expect(again.eventKey).toBe(first.eventKey);
   });
 });
 
-describe('the iyzico contract on recorded S1 responses', () => {
-  it.todo('runs the same suite once 08b fills the adapter (B3, S1)');
+describe('the fake webhook keys (R-15)', () => {
+  it('uses the event id when there is one', async () => {
+    const h = fakeHarness();
+    const event = await h.adapter.verifyWebhook(
+      fakeWebhook(JSON.stringify({ eventId: 'e-1', token: 't-1' }), true),
+    );
+    expect(event.eventKey).toBe('e-1');
+  });
+
+  it('is the SHA-256 of the raw body without one', async () => {
+    const h = fakeHarness();
+    const body = JSON.stringify({ token: 't-1' });
+    const event = await h.adapter.verifyWebhook(fakeWebhook(body, true));
+    expect(event.eventKey).toBe(createHash('sha256').update(body).digest('hex'));
+  });
 });
 
 describe('the fake (AC-15): deterministic outcomes', () => {
@@ -277,14 +344,14 @@ describe('the fake (AC-15): deterministic outcomes', () => {
 describe('off and the iyzico slot refuse every call (AC-2, AC-4)', () => {
   it.each([
     ['off', createOffAdapter()],
-    ['iyzico before S1', createIyzicoAdapter()],
+    ['iyzico before S1', createRefusingIyzicoAdapter()],
   ])('%s', async (_name, adapter) => {
     expect(await code(adapter.initializeCheckout(request))).toBe('psp_not_configured');
     expect(await code(adapter.retrieveCheckout('t'))).toBe('psp_not_configured');
     expect(await code(adapter.retrievePayment('p'))).toBe('psp_not_configured');
-    expect(await code(adapter.refundPayment({ pspPaymentId: 'p', amount: 1, currency: 'TRY' }))).toBe(
-      'psp_not_configured',
-    );
+    expect(
+      await code(adapter.refundPayment({ pspPaymentId: 'p', amount: 1, currency: 'TRY', reference: 'r-1' })),
+    ).toBe('psp_not_configured');
     expect(await code(adapter.verifyWebhook({ rawBody: '{}', headers: new Headers() }))).toBe(
       'psp_not_configured',
     );
@@ -294,7 +361,7 @@ describe('off and the iyzico slot refuse every call (AC-2, AC-4)', () => {
 describe('createPsp: the driver, and every call bounded (AC-1)', () => {
   it('picks the driver', () => {
     expect(createPsp({ driver: 'off', origin: ORIGIN }).name).toBe('off');
-    expect(createPsp({ driver: 'iyzico', origin: ORIGIN }).name).toBe('iyzico');
+    expect(createPsp({ driver: 'iyzico', origin: ORIGIN, iyzico: null }).name).toBe('iyzico');
     expect(createPsp({ driver: 'fake', origin: ORIGIN, fakeStore: memoryStore().store }).name).toBe('fake');
     expect(() => createPsp({ driver: 'fake', origin: ORIGIN })).toThrow(/store/);
   });

@@ -80,7 +80,17 @@ export type AlertReason =
   // Spec 0011-19a AC-1: a region's quality settings are missing, malformed, or leave no slot for established
   // providers, so the card figures hide and probation and the reserved slots fail open. The record is the function
   // or the provider id.
-  | 'quality_settings_invalid';
+  | 'quality_settings_invalid'
+  // R18 (security review of 13): a region's emails_enabled is on, but the deployment's EMAIL_DRIVER is `off`, so
+  // every mail there ends unsent. Raised at most once per relay run. The record is `email`.
+  | 'email_driver_off'
+  // R21 I-1 (security review of 16): one admin opened more street lines in the last hour than
+  // ADDRESS_VIEWS_ALERT_AT in lib/admin-requests. The record is the admin's user id (an internal id).
+  | 'address_views_high'
+  // Spec 0011-21 AC-1 (security review): an admin account enrolled an authenticator app. Expected once per admin; any
+  // other enrolment (a lost phone recovered, or a first factor in the wrong hands) is for the owner to check. The
+  // record is the admin's user id.
+  | 'admin_factor_enrolled';
 
 export type AlertCause = 'error' | 'missing' | 'not_boolean' | 'timeout';
 

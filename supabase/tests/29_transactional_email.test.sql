@@ -60,7 +60,7 @@ UPDATE public.platform_settings SET value = 'true' WHERE region = 'TR' AND key I
 UPDATE public.platform_settings SET value = 'false' WHERE region = 'TR' AND key IN ('apply_needs_email', 'auto_close_enabled');
 
 CREATE FUNCTION pg_temp.as_user(p_user text) RETURNS text LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 -- A request of customer c (price 100000, commission 10000 unless given), starting in 3 days, with offers of the
 -- providers given (a1 a2 a3 unless given).
 CREATE FUNCTION pg_temp.req(p integer, c text DEFAULT 'c1', p_commission bigint DEFAULT 10000,
@@ -140,7 +140,7 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_user = 'anon' THEN '{"role": "anon"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', CASE WHEN p_user = 'anon' THEN 'anon' ELSE 'authenticated' END);
   BEGIN
     EXECUTE p_sql INTO v;
@@ -809,7 +809,7 @@ SELECT ok('outbox_events_guard' < 'outbox_strip_token'::text COLLATE "C", 'D192:
 SELECT results_eq(
   $$ SELECT jobname::text, schedule::text, command::text FROM cron.job
       WHERE jobname IN ('relay-email', 'emails-reminders', 'emails-housekeeping') ORDER BY jobname COLLATE "C" $$,
-  $$ VALUES ('emails-housekeeping'::text, '17 3 * * *'::text, 'select public.emails_housekeeping()'::text),
+  $$ VALUES ('emails-housekeeping'::text, '17 * * * *'::text, 'select public.emails_housekeeping()'::text),
             ('emails-reminders', '*/15 * * * *', 'select public.queue_reminders()'),
             ('relay-email', '* * * * *', 'select public.relay_kick(''email'')') $$,
   'R-12, AC-6, R-9: the three jobs');

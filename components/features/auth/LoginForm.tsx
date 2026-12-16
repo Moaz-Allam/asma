@@ -15,12 +15,14 @@ import type { CheckError, SendError } from '@/lib/auth/auth-errors';
 import { CODE_LENGTH, RESEND_SECONDS } from '@/lib/auth/limits';
 import {
   clearLoginStep,
+  lastCodeChannel,
+  offersSmsFallback,
   parseLoginStep,
   rawLoginStep,
   saveLoginStep,
   type LoginStep,
 } from '@/lib/auth/login-step';
-import { checkCode, sendCode } from '@/lib/auth/otp-channel';
+import { checkCode, sendCode, type CodeChannel } from '@/lib/auth/otp-channel';
 import { getPathname, Link } from '@/lib/i18n/navigation';
 import { reportClientError } from '@/lib/observability/client';
 import { normalizeForRegions, type PhoneRejection } from '@/lib/region/phone';
@@ -69,6 +71,8 @@ type Props = {
   next: string | null;
   asProvider: boolean;
   supportWhatsapp: string | null | undefined;
+  /** D236: codes go by WhatsApp first, with SMS one tap away. Off: SMS only. */
+  whatsapp: boolean;
   reset: boolean;
   signOutFirst: boolean;
 };
@@ -80,6 +84,7 @@ export function LoginForm({
   next,
   asProvider,
   supportWhatsapp,
+  whatsapp,
   reset: resetInUrl,
   signOutFirst,
 }: Props) {
@@ -92,9 +97,15 @@ export function LoginForm({
   const [chosenStep, setChosenStep] = useState<'phone' | 'code' | null>(null);
   const live = sent ?? saved;
   const step = chosenStep ?? (live ? 'code' : 'phone');
+  const onPhoneStep = step === 'phone';
   const phone = live?.phone ?? '';
   const sentAt = live?.sentAt ?? 0;
   const reset = resetInUrl || live?.reset === true;
+  const firstChannel: CodeChannel = whatsapp ? 'whatsapp' : 'sms';
+  // A new code goes the way the last one did: someone who fell back to SMS stays on SMS (review 2026-12-15).
+  const lastChannel = lastCodeChannel(whatsapp, live);
+  // The number of a WhatsApp send that failed, so the phone step can offer the same number by SMS (D236).
+  const [failedOnWhatsapp, setFailedOnWhatsapp] = useState<string | null>(null);
   const [signedOut, setSignedOut] = useState(!signOutFirst);
 
   const [code, setCode] = useState('');
@@ -127,22 +138,33 @@ export function LoginForm({
   const elapsed = Math.max(0, Math.floor((now - sentAt) / 1000));
   const waitSeconds = Math.max(0, RESEND_SECONDS - elapsed);
 
-  async function send(target: string) {
+  async function send(target: string, channel: CodeChannel = firstChannel) {
     if (!token || !signedOut) return;
     setBusy(true);
     setError(null);
-    const result = await sendCode(target, token);
+    setFailedOnWhatsapp(null);
+    const result = await sendCode(target, token, channel);
     // A token works once, whatever the answer was.
     setAttempt((count) => count + 1);
     setBusy(false);
     if (!result.ok) {
       setError(result.error);
       noteFailure(result.error, result.report);
+      // WhatsApp itself could not deliver, so the phone step offers the same number by SMS. On the code step the
+      // resend row already has the SMS button (slice review 2026-12-16).
+      if (onPhoneStep && offersSmsFallback(channel, result.error)) {
+        setFailedOnWhatsapp(target);
+      }
       return;
     }
     const time = Date.now();
     track('code_requested', {});
-    const step = reset ? { phone: target, sentAt: time, reset: true } : { phone: target, sentAt: time };
+    const step: LoginStep = {
+      phone: target,
+      sentAt: time,
+      ...(reset ? { reset: true } : {}),
+      ...(channel === 'whatsapp' ? { channel } : {}),
+    };
     saveLoginStep(step);
     setSent(step);
     setCode('');
@@ -190,11 +212,13 @@ export function LoginForm({
 
   function changeNumber() {
     setError(null);
+    setFailedOnWhatsapp(null);
     setChosenStep('phone');
   }
 
   function backToCode() {
     setError(null);
+    setFailedOnWhatsapp(null);
     setChosenStep('code');
   }
 
@@ -219,7 +243,9 @@ export function LoginForm({
       {!signedOut ? (
         <div className="flex flex-1 flex-col gap-4">
           <h1 className="font-display text-title-s text-text-primary">{t('reset.title')}</h1>
-          <p className="text-label leading-relaxed font-medium text-text-primary">{t('reset.signedIn')}</p>
+          <p id="login-code-sent" className="text-label leading-relaxed font-medium text-text-primary">
+            {t('reset.signedIn')}
+          </p>
           <div className="flex-1" />
           <Button
             id="reset-sign-out"
@@ -247,12 +273,28 @@ export function LoginForm({
             dialCode={dialCode}
             error={error !== null}
             errorId="login-error"
-            onChange={() => setError(null)}
+            onChange={() => {
+              setError(null);
+              // An edited number is a new number: the SMS offer was for the one that failed.
+              setFailedOnWhatsapp(null);
+            }}
           />
           {errorNote}
           <Button type="submit" size="block" disabled={busy || !token || !signedOut}>
-            {busy ? t('sending') : t('send')}
+            {busy ? t('sending') : whatsapp ? t('sendWhatsapp') : t('send')}
           </Button>
+          {failedOnWhatsapp ? (
+            <Button
+              variant="link"
+              size="text"
+              className="self-start"
+              aria-describedby="login-error"
+              disabled={busy || !token}
+              onClick={() => void send(failedOnWhatsapp, 'sms')}
+            >
+              {t('sendSms')}
+            </Button>
+          ) : null}
           {live ? (
             <Button variant="link" size="text" className="self-start" onClick={backToCode}>
               {t('haveCode')}
@@ -263,7 +305,7 @@ export function LoginForm({
         <form onSubmit={onSubmitCode} className="flex flex-1 flex-col gap-4">
           <h1 className="font-display text-title-s text-text-primary">{t('codeTitle')}</h1>
           <p className="text-label leading-relaxed font-medium text-text-primary">
-            {t.rich('codeSent', {
+            {t.rich(lastChannel === 'whatsapp' ? 'codeSentWhatsapp' : 'codeSent', {
               number: phone,
               phone: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
             })}{' '}
@@ -294,13 +336,38 @@ export function LoginForm({
                 wait: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
               })}
             </p>
+          ) : whatsapp && lastChannel === 'whatsapp' ? (
+            <div className="flex flex-wrap items-center gap-x-5">
+              <Button
+                variant="link"
+                size="text"
+
+                aria-describedby="login-code-sent"
+                disabled={busy || !token}
+                onClick={() => void send(phone, 'whatsapp')}
+              >
+                {t('resend')}
+              </Button>
+              <Button
+                variant="link"
+                size="text"
+
+                aria-describedby="login-code-sent"
+                disabled={busy || !token}
+                onClick={() => void send(phone, 'sms')}
+              >
+                {t('sendSms')}
+              </Button>
+            </div>
           ) : (
             <Button
               variant="link"
               size="text"
               className="self-start"
+
+              aria-describedby="login-code-sent"
               disabled={busy || !token}
-              onClick={() => void send(phone)}
+              onClick={() => void send(phone, lastChannel)}
             >
               {t('resend')}
             </Button>

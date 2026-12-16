@@ -8,7 +8,7 @@ import { firstStopFor, isRole } from '@/lib/auth/roles';
 import { refreshToken } from '@/lib/auth/session';
 import { completeOnboardingInDb, FullNameSchema } from '@/lib/account/profile';
 
-const OnboardingSchema = z.object({
+const OnboardingSchema = z.strictObject({
   // The chosen role is still validated: admin is never offered, and the database refuses it too.
   role: z.enum(['customer', 'provider']),
   fullName: FullNameSchema,

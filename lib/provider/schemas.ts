@@ -13,7 +13,7 @@ import { ENTITY_TYPES, LIMITS, PROVIDER_LANGUAGES, REJECTION_CODES } from './opt
  * the same refusals as the form. These stop a malformed call before it costs a round trip.
  */
 
-export const ProviderProfileSchema = z.object({
+export const ProviderProfileSchema = z.strictObject({
   entityType: z.enum(ENTITY_TYPES),
   legalName: z.string().max(400).nullable(),
   taxNumber: z.string().max(60).nullable(),
@@ -22,12 +22,12 @@ export const ProviderProfileSchema = z.object({
   languages: z.array(z.enum(PROVIDER_LANGUAGES)).min(1).max(PROVIDER_LANGUAGES.length),
 });
 
-export const RegisterDocumentSchema = z.object({
+export const RegisterDocumentSchema = z.strictObject({
   type: z.enum(DOCUMENT_TYPES),
   path: z.string().min(1).max(300),
 });
 
-export const ReviewDocumentsSchema = z.object({
+export const ReviewDocumentsSchema = z.strictObject({
   providerId: IdSchema,
   ids: z.array(IdSchema).min(1).max(2),
   objectIds: z.array(IdSchema).min(1).max(2),
@@ -41,7 +41,7 @@ export const ReviewDocumentsSchema = z.object({
   validUntil: z.iso.date().nullable(),
 });
 
-export const DecideProviderSchema = z.object({
+export const DecideProviderSchema = z.strictObject({
   providerId: IdSchema,
   decision: z.enum(['approved', 'rejected']),
   // providers.updated_at as the page rendered it, sent back unchanged.
@@ -53,11 +53,11 @@ export const DecideProviderSchema = z.object({
     .nullable(),
 });
 
-export const SuspendProviderSchema = z.object({
+export const SuspendProviderSchema = z.strictObject({
   providerId: IdSchema,
   reason: z.string().max(LIMITS.suspensionMax * 2),
 });
 
-export const ProviderIdSchema = z.object({ providerId: IdSchema });
+export const ProviderIdSchema = z.strictObject({ providerId: IdSchema });
 
-export const ShowDocumentSchema = z.object({ documentId: IdSchema, objectId: IdSchema });
+export const ShowDocumentSchema = z.strictObject({ documentId: IdSchema, objectId: IdSchema });

@@ -1,0 +1,12 @@
+{
+  "_source": "docs.iyzico.com/odeme-metotlari/odeme-formu/cf-entegrasyonu/cf-baslatma (CFInitializeResponse), read 2026-12-15; replace with a sandbox answer at S1",
+  "status": "success",
+  "locale": "tr",
+  "systemTime": 1687113618054,
+  "conversationId": "__CONVERSATION__",
+  "token": "__TOKEN__",
+  "checkoutFormContent": "<script type=\"text/javascript\">if (typeof iyziInit == 'undefined') {}</script>",
+  "tokenExpireTime": 1800,
+  "paymentPageUrl": "__PAGE_URL__",
+  "signature": "__SIGNATURE__"
+}

@@ -2,14 +2,17 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 
 import { CheckoutWaiter } from '@/components/features/payments/CheckoutWaiter';
+import { PaymentHandoff, SecurePaymentPanel } from '@/components/features/payments/PaymentHandoff';
 import { guardPage } from '@/lib/auth/session';
+import { REGION_CONFIG } from '@/lib/region';
 import { loadCheckoutPage } from '@/lib/requests/checkout-page';
 
 type Props = { params: Promise<{ locale: string; attemptId: string }> };
 
 /**
  * The pay page (spec 0011-09 AC-11): "Opening the secure card page" while the relay opens it, then the card page
- * replaces this page. Payer only: an unknown id and another payer's id are the same 404 (R-13).
+ * replaces this page. Payer only: an unknown id and another payer's id are the same 404 (R-13). In an iyzico
+ * region it shows our logo handing over to iyzico, the amount, and iyzico's required logos.
  */
 export default async function Page({ params }: Props) {
   const { locale, attemptId } = await params;
@@ -18,8 +21,20 @@ export default async function Page({ params }: Props) {
   await guardPage(['customer', 'provider']);
   const page = await loadCheckoutPage(attemptId);
   if (!page) notFound();
+  // Spec 0011-08b AC-14 (D234): the attempt's own region and currency, never the session's.
+  const region = REGION_CONFIG[page.status.region];
+  const iyzico = region.psp === 'iyzico';
+  // The handoff speaks of a card page still to come, so it shows only while the attempt is open (review 2026-12-15).
+  const open = page.status.status === 'queued' || page.status.status === 'ready';
   return (
     <div className="mx-auto flex w-full max-w-xl flex-col gap-5">
+      {iyzico && open ? (
+        <PaymentHandoff
+          kind={page.status.fee_kind}
+          amount={page.status.amount}
+          currency={page.status.currency}
+        />
+      ) : null}
       <CheckoutWaiter
         mode="open"
         initial={page.status}
@@ -27,6 +42,7 @@ export default async function Page({ params }: Props) {
         canRetry={page.canRetry}
         agreementVersion={page.agreementVersion}
       />
+      {iyzico ? <SecurePaymentPanel /> : null}
     </div>
   );
 }

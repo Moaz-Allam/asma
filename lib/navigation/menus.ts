@@ -23,7 +23,8 @@ export type MenuItem = {
     | 'revenue'
     | 'quality'
     | 'agreements'
-    | 'history';
+    | 'history'
+    | 'security';
   href: string;
 };
 
@@ -112,6 +113,8 @@ export const ADMIN_RAIL: readonly MenuItem[] = [
   { key: 'agreements', href: '/admin/agreements' },
   { key: 'catalog', href: '/admin/catalog' },
   { key: 'pricing', href: '/admin/pricing' },
+  // Spec 0011-21 AC-1: the admin's two step sign in.
+  { key: 'security', href: '/admin/security' },
   { key: 'account', href: '/account' },
 ];
 

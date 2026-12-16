@@ -381,7 +381,7 @@ transition.
 
 | Name | Kind | Key inputs | Key outputs | Auth | Key errors |
 | --- | --- | --- | --- | --- | --- |
-| `sendCode` in `lib/auth/otp-channel.ts` | Browser to Auth, `signInWithOtp` | `phone` (E.164), `captchaToken` | ok | public, CAPTCHA | `limit_phone`, `limit_ip`, `limit_sms_cap`, `limit_sends`, `bot_check_failed`, `phone_not_supported`, `send_failed`, `network` |
+| `sendCode` in `lib/auth/otp-channel.ts` | Browser to Auth, `signInWithOtp` | `phone` (E.164), `captchaToken`, `channel` (`sms` default, `whatsapp` only while `OTP_WHATSAPP` is on; amended by D236) | ok | public, CAPTCHA | `limit_phone`, `limit_ip`, `limit_sms_cap`, `limit_sends`, `bot_check_failed`, `phone_not_supported`, `send_failed`, `network` |
 | `checkCode` in `lib/auth/otp-channel.ts` | Browser to Auth, `verifyOtp` type `sms` | `phone`, `code` | session cookies | public | `wrong_or_expired`, `limit_checks`, `limit_ip`, `network` |
 | `completeOnboarding` in `actions/onboarding.ts` | Server Action | `role`, `fullName`, `accepted` (literal true) | `destination` | `requireUser` | `validation_failed`, `phone_not_eligible`, `phone_taken`, `unauthorized` |
 | `signOut` in `actions/account.ts` | Server Action | none | ok | `requireUser` | `unauthorized` |

@@ -102,8 +102,8 @@ export const adminExtendDeadlineAction = guardedAction(
  */
 export const adminShowAddressAction = guardedAction(
   { name: 'adminShowAddress', access: ADMIN, schema: AddressInput },
-  async (input): Promise<{ address: StoredAddress } | ReturnType<typeof fail>> => {
-    const outcome = await showAddress(input);
+  async (input, user): Promise<{ address: StoredAddress } | ReturnType<typeof fail>> => {
+    const outcome = await showAddress({ ...input, adminId: user.id });
     if (!outcome.ok) return fail(KNOWN.includes(outcome.code) ? outcome.code : 'action_failed');
     return { address: outcome.address };
   },

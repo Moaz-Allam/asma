@@ -114,7 +114,7 @@ RESET ROLE;
 
 -- ── a signed in user reads a flag; only an admin flips one (D15) ────────────
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 SELECT is(
   (SELECT value FROM public.platform_settings WHERE region = 'TR' AND key = 'notifications_enabled'),
   'true'::jsonb,
@@ -132,7 +132,7 @@ SELECT is(
 -- would turn a feature off (the read finds no row), an INSERT of a missing flag as true would turn
 -- one on. Only the admin policy stops both, so both are proven here.
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated", "app_metadata": {}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated", "aal": "aal2", "app_metadata": {}}';
 DELETE FROM public.platform_settings WHERE region = 'TR' AND key = 'notifications_enabled';
 SELECT throws_ok(
   $$ INSERT INTO public.platform_settings (region, key, value) VALUES ('KSA', 'wallet_enabled', 'true') $$,
@@ -154,7 +154,7 @@ INSERT INTO public.profiles (id, role, region, phone, full_name, locale)
 VALUES ('00000000-0000-0000-0000-0000000000a2', 'admin', 'TR', '+905550000002', 'Flag Admin', 'en')
 ON CONFLICT (id) DO UPDATE SET role = 'admin';
 SET LOCAL ROLE authenticated;
-SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "app_metadata": {"role": "admin"}}';
+SET LOCAL request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "admin"}}';
 UPDATE public.platform_settings SET value = 'false' WHERE region = 'TR' AND key = 'notifications_enabled';
 RESET ROLE;
 SELECT is(

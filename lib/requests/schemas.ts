@@ -270,6 +270,9 @@ export const CheckoutStatus = z
     amount: Minor.nonnegative(),
     deadline: z.string().min(1).nullable(),
     application_id: z.string().uuid().nullable(),
+    // Spec 0011-08b (D234): the attempt's own currency and region; pages format from these, never the session.
+    currency: z.enum(['TRY', 'SAR']),
+    region: z.enum(['TR', 'KSA']),
   })
   .strict();
 export type CheckoutStatus = z.infer<typeof CheckoutStatus>;

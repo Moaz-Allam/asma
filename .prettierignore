@@ -20,3 +20,6 @@ docs/design/source/
 # Other sessions' git worktrees: their own checkouts, formatted on their own branches.
 .claude/worktrees/
 .playwright-mcp/
+
+# iyzico answers recorded byte for byte: number text such as 0.20800000 and 0E-8 is the point (spec 0011-08b AC-3)
+tests/fixtures/iyzico/*.json

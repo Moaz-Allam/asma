@@ -143,6 +143,10 @@ Product brief: `docs/brief/` (not imported yet, owner step S12). Until then the 
   the agreement after both paid. Migration `20261206090000_structured_address` pushed with the CLI before the merge. Review
   fixes: MapTiler paths out of Sentry, hidden Unicode refused, zod jitless (CSP eval probe). Carry overs in its two reviews.
   Demo accounts and a demo catalog seeded in the cloud for the client. Turkish translated in full (D232, PR #78).
+- 2026-12-16 · **21 merged** (spec 0011-21, PR #80, `cb0e899`, D240 to D244): the admin second step (Supabase Auth MFA, TOTP,
+  `/admin/security`; admin power needs an `aal2` token), runbooks in `docs/runbooks/`, carry overs. Migration
+  `20261210090000_launch_hardening` pushed before the one admin enrolled (D244). Owed: restore drill, load script, retention
+  jobs, staging (S34). Real calls on production recorded in the `verify.md` files (PR #98).
 
 ## Stack (pinned exactly)
 
@@ -157,9 +161,9 @@ download from Sentry's CDN) and `core-js` 3.51.0 (a donation banner, through `po
 | Layer | Package · version | Why this version |
 | --- | --- | --- |
 | Runtime | Node 24 LTS (`.nvmrc`), npm 11 | Matches local and CI |
-| App | `next` 16.4.6 · `react` / `react-dom` 19.2.8 · `typescript` 5.9.3 | TS 7 failed CI (dependabot PR). `next` 16.4.3 (2026-10-28, D66): 16.3.1 had critical unauthenticated remote code execution advisories. `next` 16.4.6 (2026-11-22, D216, D221): 16.0.0 to 16.4.4 carry seven moderate advisories (cache disclosure and poisoning, an SVG bypass, an Edge cookie leak); the build refused to run on 16.4.3 |
+| App | `next` 16.4.6 · `react` / `react-dom` 19.2.8 · `typescript` 5.9.3 | TS 7 failed CI (dependabot PR); dependabot ignores ≥6 since 2026-12-15. `next` 16.4.3 (2026-10-28, D66): 16.3.1 had critical unauthenticated remote code execution advisories. `next` 16.4.6 (2026-11-22, D216, D221): 16.0.0 to 16.4.4 carry seven moderate advisories (cache disclosure and poisoning, an SVG bypass, an Edge cookie leak); the build refused to run on 16.4.3 |
 | i18n | `next-intl` 4.13.7 | |
-| Data | `@supabase/supabase-js` 2.112.3 · `@supabase/ssr` 0.12.4 · `server-only` 0.0.1 | |
+| Data | `@supabase/supabase-js` 2.112.4 · `@supabase/ssr` 0.12.5 · `server-only` 0.0.1 | Patch bumps folded 2026-12-15 (Dependabot #11, #12), both released 2026-08-24. `@supabase/ssr` 0.12.6 and later need `supabase-js` 2.114 or later |
 | Errors, traces, logs | `@sentry/nextjs` 10.75.2 (brings `@sentry/cli` 2.58.6) | Spec 0004 AC-20: the lowest version with Turbopack source map upload and Sentry Logs with `beforeSendLog`, raised to the first one clear of the critical tunnel advisory GHSA-mchm-gjx6-7h55 (every 10.x below 10.75.2). Released 2026-09-22. Owner choice 2026-10-28. Imported only in `lib/observability/` |
 | Analytics | `posthog-js` 1.418.11 | Spec 0004 AC-20: the lowest version with every option we set plus the fixes for a relative `api_host` proxy (scripts added several times) and the cookieless id leak. Released 2026-08-24. Owner choice 2026-10-28. Imported only in `lib/analytics/` |
 | PDF | `pdfkit` 0.20.2 · `@types/pdfkit` 0.17.7 (dev) | Spec 0011-20 AC-6: the service agreement PDF, rendered in the relay only. 0.21.0 was 3 days old (2026-11-20); 0.20.2 (2026-08-30) is the newest before it. Brings `fontkit` 2.0.4, `linebreak` 1.1.0, `fflate`, `png-js`, `@noble/*`; none has an install script. `serverExternalPackages` in `next.config.ts`. Noto Sans regular and bold vendored in `lib/agreements/fonts/` (SIL OFL 1.1, `OFL.txt`) |
@@ -167,12 +171,14 @@ download from Sentry's CDN) and `core-js` 3.51.0 (a donation banner, through `po
 | Validation | `zod` 4.6.7 | Below 4.6.6, oversized constrained collections can exhaust memory (advisory, D66) |
 | Styling | `tailwindcss` + `@tailwindcss/postcss` 4.3.3 | B4 resolved 2026-10-25 (D48). Tokens in `app/globals.css`, fonts in `lib/fonts.ts` |
 | UI primitives | `radix-ui` 1.8.1 · `input-otp` 1.5.0 · `class-variance-authority` 0.7.1 · `clsx` 2.1.1 · `tailwind-merge` 3.7.0 · `lucide-react` 1.59.0 · shadcn CLI 4.21.5 (through `npx`, never installed) | Spec 0005 AC-18, D105. Never `shadcn init`: it writes its own palette. `components.json` is by hand; read what `add` writes. None has an install script |
-| Lint | `eslint` 9.39.5 · `eslint-config-next` 16.4.6 · `typescript-eslint` 8.67.0 | ESLint 10 crashes eslint-config-next's react plugin; held at 9 (dependabot ignores ≥10) |
+| Lint | `eslint` 9.39.5 · `eslint-config-next` 16.4.6 · `typescript-eslint` 8.75.0 | ESLint 10 crashes eslint-config-next's react plugin; held at 9 (dependabot ignores ≥10). `typescript-eslint` 8.75.0 (2026-12-07, folded 2026-12-15): every version up to 8.72.2 carries a moderate advisory through `minimatch`; 8.76.0 was a day old. Brings `minimatch` 11.0.13 (2026-12-12) and `@isaacs/nonrecursive-glob-match` 1.1.0 (2026-11-05), dev only, no install script. The same pass ran `npm audit fix` on the lockfile: `cross-spawn` 7.1.2 (2026-11-29, critical Windows command injection), `dompurify` 3.5.1 (2026-12-02, high, shipped in the browser through `posthog-js`), `terser` 5.51.4 (2026-11-20). `@sentry/nextjs` 10.78.1 would clear the remaining moderate `glob` and `minimatch` advisories (build time only) once it is a week old |
 | Format, pre commit | `prettier` 3.9.9 · `husky` 9.1.7 · `lint-staged` 17.6.0 | Owner pinned |
 | Unit tests | `vitest` 5.0.5 · `fast-check` 4.10.2 | Owner pinned vitest (5.0.5 for an advisory in `@vitest/mocker`, D66); fast-check for money property tests |
 | End to end | `@playwright/test` 1.63.0 · `@axe-core/playwright` 4.13.0 · override `playwright-core` 1.63.0 | Owner pinned Playwright; axe 4.14.0 was 2 days old; the override stops axe's open peer range pulling a second `playwright-core` |
 | Database tests | `supabase` CLI 2.114.0 (pgTAP via `supabase test db`) | |
-| Types | `@types/node` 26.2.0 · `@types/react` 19.2.18 · `@types/react-dom` 19.2.4 | |
+| Types | `@types/node` 26.6.11 · `@types/react` 19.2.18 · `@types/react-dom` 19.2.4 | `@types/node` 26.6.11 (released 2026-11-26, folded 2026-12-15): 26.6.12 was 5 days old |
+
+**CI actions** (`.github/workflows/ci.yml`, by major tag, Dependabot watches them monthly): `actions/checkout`, `actions/setup-node`, `actions/upload-artifact` v7 and `supabase/setup-cli` v3 since 2026-12-15, the CLI still pinned to 2.114.0 to match the devDependency.
 
 **Services** (accounts are owner steps; no SDK is installed until its position's spec says so):
 Supabase (org `aldebyani`, eu-central-1; Free until launch, then Pro, D63) · standard iyzico checkout (TR) ·
@@ -300,9 +306,9 @@ AC-3). Tests may import `lib/psp` (its contract suite).
 | System | Door | Notes |
 | --- | --- | --- |
 | Supabase | `lib/db/` | The service role client (`lib/db/admin.ts`) for webhooks, jobs and the relay only; `createAnonClient()` for machine endpoints; the `Db` type for callers |
-| Auth | `lib/auth/` | Only it calls `supabase.auth`, with one exemption, `lib/db/proxy.ts`, for the session refresh. `getSession()` is banned everywhere. Pages call `guardPage`, Server Actions `guardedAction` |
-| Storage | `lib/storage/` | Only it calls `supabase.storage` (spec 0006 AC-26). `client.ts` checks first bytes, downscales and uploads; `server.ts` signs links and removes, always as the signed in user. Bucket names, limits and the 60 second link live in `buckets.ts` |
-| PSP | `lib/psp/` | Only the outbox relay calls it (rule 3). Drivers `off` (default), `fake`, `iyzico` (a refusing slot until 08b, S1), picked by `PSP_DRIVER`; every call 15 s. `IYZICO_*` read only here (spec 0011-08) |
+| Auth | `lib/auth/` | Only it calls `supabase.auth`, with one exemption, `lib/db/proxy.ts`, for the session refresh. `getSession()` is banned everywhere. Pages call `guardPage`, Server Actions `guardedAction`. Since 21 (D240) an admin needs `aal2`: `mfa.ts` enrols and verifies the authenticator app, `guardPage` sends a lower admin to `/admin/security`, `requireRole('admin')` refuses `second_step_required`, and only the `admin_first_step` actions run before it; `is_admin()` checks the same claim in Postgres |
+| Storage | `lib/storage/` | Only it calls `supabase.storage` (spec 0006 AC-26). `client.ts` checks first bytes, downscales and uploads; `server.ts` signs links, removes and reads an object's first bytes (`firstBytes`, R19), always as the signed in user. Bucket names, limits and the 60 second link live in `buckets.ts` |
+| PSP | `lib/psp/` | Only the outbox relay calls it (rule 3). Drivers `off` (default), `fake`, `iyzico` (spec 0011-08b: the standard checkout form over `fetch`, figures read as text, no idempotency key at iyzico so each refund reads the reporting service first; a refusing slot while any `IYZICO_*` key is missing), picked by `PSP_DRIVER`; every call 15 s. `IYZICO_*` read only here (spec 0011-08) |
 | Relay | `lib/relay/` | The only caller of `lib/psp` and of the relay's service role functions (spec 0011-08): `drain`, `handlers` (initialize, verify, refund), `callback`, `webhook`, `reconcile`, `heartbeat`, `fake-checkout`, `task` (the `/api/relay` door, `RELAY_SECRET` read only here). Routes only parse and call it |
 | Card page URL | `lib/payments/` | `isAllowedCheckoutUrl(url, hosts)` and `checkout-hosts.ts`: the one URL check, no `lib/psp` import, so 09's redirect calls it too (AC-21, R-5) |
 | Pricing | `lib/pricing/` | Admin's server only door to the engine in Postgres: `previewFormula`, `publishFormula` wrap `preview_pricing_formula`, `publish_pricing_formula` (spec 0007, D121). No function takes a price (rule 1). No lint rule yet; the SQL side is guarded by the tamper meta test in `supabase/tests/10_pricing_engine.test.sql`. Since 04, `quote_price` has no `authenticated` grant (spec 0008 AC-28) |

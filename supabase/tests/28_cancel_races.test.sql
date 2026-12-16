@@ -126,7 +126,7 @@ SELECT extensions.dblink_exec(pg_temp.conn(), $$
          p.provider, 'An offer for the cancel races, long enough.'
     FROM generate_series(1, 6) g,
          (VALUES ('a', '00000000-0000-0000-0000-000000280001'::uuid), ('b', '00000000-0000-0000-0000-000000280002'::uuid)) AS p(l, provider);
-  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000002800c1", "role": "authenticated"}', true);
+  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000002800c1", "role": "authenticated", "aal": "aal2"}', true);
   SELECT public.choose_provider(('00000000-0000-0000-0000-0000002800e' || g)::uuid, ('00000000-0000-0000-0000-0000002800a' || g)::uuid, 'draft-2')
     FROM generate_series(1, 6) g;
   SELECT public.pay_commission(('00000000-0000-0000-0000-0000002800e' || g)::uuid, 'tr', NULL, 'draft-2') FROM generate_series(1, 6) g;
@@ -135,7 +135,7 @@ SELECT extensions.dblink_exec(pg_temp.conn(), $$
   SELECT public.apply_fee_paid(f.id, a.id, 'race-28-c' || right(f.request_id::text, 1), 10000, 'TRY', 300)
     FROM public.fee_payments f JOIN public.checkout_attempts a ON a.fee_payment_id = f.id
    WHERE f.request_id IN ('00000000-0000-0000-0000-0000002800e4', '00000000-0000-0000-0000-0000002800e5', '00000000-0000-0000-0000-0000002800e6');
-  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000280001", "role": "authenticated"}', true);
+  SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000280001", "role": "authenticated", "aal": "aal2"}', true);
   SELECT public.pay_provider_fee(('00000000-0000-0000-0000-0000002800a' || g)::uuid, 'tr', NULL, 'draft-2') FROM generate_series(4, 5) g;
   SELECT public.apply_fee_paid(f.id, a.id, 'race-28-p4', f.amount, 'TRY', 150)
     FROM public.fee_payments f JOIN public.checkout_attempts a ON a.fee_payment_id = f.id
@@ -168,7 +168,7 @@ CREATE FUNCTION pg_temp.apply_sql(p text, p_kind text, p_psp text) RETURNS text 
 CREATE FUNCTION pg_temp.as_who(p_conn text, p_id text) RETURNS text LANGUAGE sql AS $$
   SELECT extensions.dblink_exec(p_conn, 'RESET ROLE')
       || extensions.dblink_exec(p_conn, 'SET ROLE authenticated')
-      || extensions.dblink_exec(p_conn, format($q$ SET request.jwt.claims = '{"sub": "%s", "role": "authenticated"}' $q$, p_id)) $$;
+      || extensions.dblink_exec(p_conn, format($q$ SET request.jwt.claims = '{"sub": "%s", "role": "authenticated", "aal": "aal2"}' $q$, p_id)) $$;
 CREATE FUNCTION pg_temp.as_owner(p_conn text) RETURNS text LANGUAGE sql AS $$
   SELECT extensions.dblink_exec(p_conn, 'RESET ROLE') $$;
 -- The request's state, its fees' states and its refunds (kind:reason:status), as committed.
@@ -224,9 +224,9 @@ SELECT is(pg_temp.state('2'), 'OPEN | commission:pending | late:late_payment:que
 
 -- ── the expiry first: the payment that waits goes late ───────────────────────
 -- The first run above reopened E3, so it is picked again (on p2) and its window moved past in a committed step.
-SELECT is(pg_temp.one($q$ SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000002800c1", "role": "authenticated"}', false)
+SELECT is(pg_temp.one($q$ SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000002800c1", "role": "authenticated", "aal": "aal2"}', false)
                             || ' ' || (public.choose_provider('00000000-0000-0000-0000-0000002800e3', '00000000-0000-0000-0000-0000002800b3', 'draft-2') ->> 'status') $q$),
-  '{"sub": "00000000-0000-0000-0000-0000002800c1", "role": "authenticated"} ok', 'fixture: E3 picked again on its restored applicant');
+  '{"sub": "00000000-0000-0000-0000-0000002800c1", "role": "authenticated", "aal": "aal2"} ok', 'fixture: E3 picked again on its restored applicant');
 SELECT extensions.dblink_exec(pg_temp.conn(), $$
   BEGIN;
   ALTER TABLE public.requests DISABLE TRIGGER requests_guard;

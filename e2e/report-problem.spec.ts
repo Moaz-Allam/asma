@@ -8,7 +8,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Browser, Page } from '@playwright/test';
 
 import { expect, test } from './fixtures';
-import { onboard, signIn } from './auth';
+import { onboard, passAdminSecondStep, signIn } from './auth';
 import { testE164, testPhone } from './numbers';
 
 /**
@@ -199,7 +199,9 @@ test('a report with a photo, a warning acknowledged, a paused close and a return
   sql(`select public.promote_to_admin('${testE164(locale, 'reportAdmin')}')`);
   await admin.context().clearCookies();
   await signIn(admin, locale, testPhone(locale, 'reportAdmin'));
-  await expect(admin).toHaveURL(new RegExp(`/${locale}/admin$`), { timeout: 20_000 });
+  // Spec 0011-21 AC-1: the console opens after the authenticator code.
+  await expect(admin).toHaveURL(new RegExp(`/${locale}/admin/security$`), { timeout: 20_000 });
+  await passAdminSecondStep(admin, testPhone(locale, 'reportAdmin'));
 
   twoJobs(locale, f);
 

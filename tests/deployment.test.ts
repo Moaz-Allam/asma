@@ -8,6 +8,7 @@ import {
   isDeployment,
   missingDeploymentKeys,
   parseEuSentryDsn,
+  supabaseRefOf,
 } from '@/lib/deployment';
 
 /**
@@ -201,5 +202,56 @@ describe('appEnv and appRelease: the environment and release names (AC-1)', () =
     expect(isCommitSha(SHA.toUpperCase())).toBe(false);
     expect(isCommitSha(SHA.slice(0, 7))).toBe(false);
     expect(isCommitSha(`${SHA}0`)).toBe(false);
+  });
+});
+
+describe('the Supabase project by deployment (spec 0011-21 AC-2)', () => {
+  const PROD = 'productionrefaaaaaaa';
+  const STAGING = 'abcdefghijabcdefghij';
+  const url = (ref: string) => `https://${ref}.supabase.co`;
+  const refs = { SUPABASE_PRODUCTION_REF: PROD, SUPABASE_STAGING_REF: STAGING };
+  const on = (VERCEL_ENV: string, extra: Record<string, string>) => ({ VERCEL: '1', VERCEL_ENV, ...extra });
+
+  it('reads the ref of a hosted project URL only', () => {
+    expect(supabaseRefOf(url(PROD))).toBe(PROD);
+    expect(supabaseRefOf('http://127.0.0.1:54321')).toBeNull();
+    expect(supabaseRefOf(`http://${PROD}.supabase.co`)).toBeNull();
+    expect(supabaseRefOf(`https://${PROD}.supabase.co.evil.example`)).toBeNull();
+    expect(supabaseRefOf('not a url')).toBeNull();
+  });
+
+  it('refuses production on the staging project and a preview on the production project', () => {
+    for (const phase of ['build', 'runtime'] as const) {
+      expect(
+        missingDeploymentKeys(on('production', { ...refs, NEXT_PUBLIC_SUPABASE_URL: url(STAGING) }), phase),
+      ).toContain('NEXT_PUBLIC_SUPABASE_URL');
+      expect(
+        missingDeploymentKeys(on('preview', { ...refs, NEXT_PUBLIC_SUPABASE_URL: url(PROD) }), phase),
+      ).toContain('NEXT_PUBLIC_SUPABASE_URL');
+      expect(
+        missingDeploymentKeys(on('production', { ...refs, NEXT_PUBLIC_SUPABASE_URL: url(PROD) }), phase),
+      ).not.toContain('NEXT_PUBLIC_SUPABASE_URL');
+      expect(
+        missingDeploymentKeys(on('preview', { ...refs, NEXT_PUBLIC_SUPABASE_URL: url(STAGING) }), phase),
+      ).not.toContain('NEXT_PUBLIC_SUPABASE_URL');
+    }
+  });
+
+  it('stays off while the refs are unset (the shared pre launch project, R4)', () => {
+    expect(
+      missingDeploymentKeys(on('preview', { NEXT_PUBLIC_SUPABASE_URL: url(PROD) }), 'runtime'),
+    ).not.toContain('NEXT_PUBLIC_SUPABASE_URL');
+  });
+
+  it('refuses a malformed ref, and the same ref for both', () => {
+    expect(missingDeploymentKeys(on('preview', { SUPABASE_STAGING_REF: 'Short' }), 'runtime')).toContain(
+      'SUPABASE_STAGING_REF',
+    );
+    expect(
+      missingDeploymentKeys(
+        on('preview', { SUPABASE_STAGING_REF: PROD, SUPABASE_PRODUCTION_REF: PROD }),
+        'runtime',
+      ),
+    ).toContain('SUPABASE_PRODUCTION_REF');
   });
 });

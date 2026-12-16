@@ -112,7 +112,7 @@ SELECT extensions.dblink_exec(pg_temp.conn(), $$
   COMMIT; $$);
 
 CREATE FUNCTION pg_temp.as_sql(p text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
-  SELECT format($q$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000004100%s"}' $q$, p) $$;
+  SELECT format($q$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000004100%s", "aal": "aal2"}' $q$, p) $$;
 CREATE FUNCTION pg_temp.apply_sql(p_request text, p_version text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
   SELECT format($q$ SELECT public.apply_to_request('00000000-0000-0000-0000-0000004100%s', NULL, '{"first": true, "second": false}', %L)::text $q$,
                 p_request, p_version) $$;

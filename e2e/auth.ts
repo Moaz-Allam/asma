@@ -1,4 +1,8 @@
-import type { Page } from '@playwright/test';
+import { createHmac } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { test, type Page } from '@playwright/test';
 
 import { expect } from './fixtures';
 import { TEST_CODE } from './numbers';
@@ -70,6 +74,93 @@ export async function signIn(page: Page, locale: string, phone: string, path = `
   await typeCode(page, TEST_CODE);
   await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 20_000 });
   if (onPasswordStep(page)) await setNewPassword(page);
+  if (onSecondStep(page)) await passAdminSecondStep(page, phone);
+}
+
+// ── The admin's second step (spec 0011-21 AC-1) ───────────────────────────────
+
+function onSecondStep(page: Page): boolean {
+  return new URL(page.url()).pathname.endsWith('/admin/security');
+}
+
+/** RFC 4648 base32, as Auth gives the TOTP secret. */
+function base32(secret: string): Buffer {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const char of secret.replace(/=+$/, '').toUpperCase()) {
+    const value = alphabet.indexOf(char);
+    if (value < 0) throw new Error('not a base32 secret');
+    bits += value.toString(2).padStart(5, '0');
+  }
+  const bytes: number[] = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) bytes.push(parseInt(bits.slice(i, i + 8), 2));
+  return Buffer.from(bytes);
+}
+
+/** RFC 6238: six digits, 30 second steps, HMAC-SHA1, as Supabase Auth checks them. */
+function totp(secret: string, step: number): string {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(step));
+  const mac = createHmac('sha1', base32(secret)).update(counter).digest();
+  const offset = mac[mac.length - 1]! & 0x0f;
+  const value = (mac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000;
+  return String(value).padStart(6, '0');
+}
+
+/**
+ * Where a test admin's secret and last used step are kept for this run: under the project's output folder, which
+ * Playwright empties at the start of every run (the database is reset then too), so a retry in a new worker still
+ * finds the secret its first try enrolled.
+ */
+function secretFile(phone: string): string {
+  const dir = join(test.info().project.outputDir, '.totp');
+  mkdirSync(dir, { recursive: true });
+  return join(dir, `${phone.replace(/\D/g, '')}.json`);
+}
+
+/** A code for a step this phone has not used yet (Auth may refuse a code twice), waiting for the next step if needed. */
+async function freshCode(page: Page, phone: string, secret: string): Promise<string> {
+  const file = secretFile(phone);
+  let last = -1;
+  try {
+    last = (JSON.parse(readFileSync(file, 'utf8')) as { last: number }).last;
+  } catch {
+    // First use.
+  }
+  let step = Math.floor(Date.now() / 30_000);
+  if (step <= last) {
+    await page.waitForTimeout((last + 1) * 30_000 - Date.now() + 500);
+    step = Math.floor(Date.now() / 30_000);
+  }
+  writeFileSync(file, JSON.stringify({ secret, last: step }));
+  return totp(secret, step);
+}
+
+/**
+ * Passes `/admin/security`: enrols an authenticator app the first time (reading the secret the page shows), or types
+ * a code from the secret enrolled earlier in this run. Waits for the console.
+ */
+export async function passAdminSecondStep(page: Page, phone: string) {
+  const start = page.locator('#second-step-start');
+  // The page shows one of the two first (review R-10): wait for it before choosing a branch.
+  await expect(page.locator('#second-step-start, #second-step-code').first()).toBeVisible({
+    timeout: 20_000,
+  });
+  let secret: string;
+  if (await start.isVisible()) {
+    await expect(start).toBeEnabled();
+    await start.click();
+    const shown = page.locator('#second-step-secret');
+    await expect(shown).toBeVisible({ timeout: 20_000 });
+    secret = ((await shown.textContent()) ?? '').trim();
+  } else {
+    secret = (JSON.parse(readFileSync(secretFile(phone), 'utf8')) as { secret: string }).secret;
+  }
+  const code = await freshCode(page, phone, secret);
+  await page.locator('#second-step-code').fill(code);
+  await expect(submit(page)).toBeEnabled();
+  await submit(page).click();
+  await page.waitForURL((url) => /\/admin$/.test(url.pathname), { timeout: 20_000 });
 }
 
 /** Onboarding (spec 0005 AC-7) up to the password step it now leads to (spec 0012 AC-4). */
@@ -110,6 +201,7 @@ export async function signInWithPassword(
   await page.goto(path);
   await fillPasswordSignIn(page, phone, password);
   await page.waitForURL((url) => !url.pathname.endsWith('/login'), { timeout: 20_000 });
+  if (onSecondStep(page)) await passAdminSecondStep(page, phone);
 }
 
 /** Signs this device out from the account page (spec 0005 AC-19) and waits for the home page. */

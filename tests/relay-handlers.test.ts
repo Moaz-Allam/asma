@@ -184,7 +184,7 @@ describe('payment.verify (AC-10, R-2, R-13)', () => {
       currency: 'TRY',
       locale: 'tr',
       callbackUrl: 'x',
-      buyer: { id: 'p', fullName: null, email: null, city: 'I', ip: null },
+      buyer: { id: 'p', fullName: null, email: null, phone: null, city: 'I', ip: null },
     });
     states.set(ATTEMPT, { outcome, retrieves: 0, refunds: {} });
     return { psp, token: page.token };
@@ -343,7 +343,7 @@ describe('refund.request (AC-11)', () => {
       currency: 'TRY',
       locale: 'en',
       callbackUrl: 'x',
-      buyer: { id: 'p', fullName: null, email: null, city: 'I', ip: null },
+      buyer: { id: 'p', fullName: null, email: null, phone: null, city: 'I', ip: null },
     });
     states.set(ATTEMPT, { outcome: 'success', retrieves: 0, refunds: {} });
     return { psp, paymentId: `fp1_${ATTEMPT}_10000_TRY` };
@@ -372,7 +372,7 @@ describe('refund.request (AC-11)', () => {
 
   it('an existing refund of another amount retries and alerts reconcile_mismatch', async () => {
     const { psp, paymentId } = await paid();
-    await psp.refundPayment({ pspPaymentId: paymentId, amount: 10_000, currency: 'TRY' });
+    await psp.refundPayment({ pspPaymentId: paymentId, amount: 10_000, currency: 'TRY', reference: 'r-1' });
     const { db } = scriptedDb({});
     expect(await refundPayment(db, psp, row('refund.request', payload(paymentId, 9_999)))).toEqual({
       ok: false,

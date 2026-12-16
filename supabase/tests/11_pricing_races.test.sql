@@ -65,8 +65,8 @@ SELECT extensions.dblink_exec(pg_temp.conn(), $$
 
 SELECT extensions.dblink_connect('a', pg_temp.conn());
 SELECT extensions.dblink_connect('b', pg_temp.conn());
-SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001100a1"}' $$);
-SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001100a1"}' $$);
+SELECT extensions.dblink_exec('a', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001100a1", "aal": "aal2"}' $$);
+SELECT extensions.dblink_exec('b', $$ SET request.jwt.claims = '{"sub": "00000000-0000-0000-0000-0000001100a1", "aal": "aal2"}' $$);
 
 -- ── two admins publish version 1 at once: one wins (AC-12) ───────────────────
 SELECT extensions.dblink_exec('a', 'BEGIN');

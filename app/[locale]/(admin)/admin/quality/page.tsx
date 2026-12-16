@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { loadFunnel, loadProbation, loadQualityFlags } from '@/lib/admin-quality';
 import { FUNNEL_STAGES } from '@/lib/admin-quality/schemas';
 import { guardPage } from '@/lib/auth/session';
-import { Link } from '@/lib/i18n/navigation';
+import { Link, redirect } from '@/lib/i18n/navigation';
+import { pastLastPage } from '@/lib/navigation/paging';
 import { flagFigure, formatCount } from '@/lib/quality/summary';
 import { instantLabel, NUMBER_LOCALE } from '@/lib/requests/view';
 import { cn } from '@/lib/utils';
@@ -107,6 +108,8 @@ async function Watchlist({
 }) {
   const t = await getTranslations('Quality.admin');
   const { rows, total } = await loadQualityFlags(page);
+  const last = pastLastPage(page, total, PAGE_SIZE);
+  if (last !== null) redirect({ href: href(last), locale });
   if (rows.length === 0) {
     return <EmptyState lead={t('tabs.watchlist')} title={t('emptyWatchlist')} body={t('lead')} />;
   }
@@ -162,6 +165,8 @@ async function ProbationList({
 }) {
   const t = await getTranslations('Quality.admin');
   const { rows, total } = await loadProbation(page);
+  const last = pastLastPage(page, total, PAGE_SIZE);
+  if (last !== null) redirect({ href: href(last), locale });
   if (rows.length === 0) {
     return <EmptyState lead={t('tabs.probation')} title={t('emptyProbation')} body={t('lead')} />;
   }

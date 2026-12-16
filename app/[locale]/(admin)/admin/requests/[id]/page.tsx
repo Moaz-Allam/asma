@@ -16,6 +16,7 @@ import { loadAdminRequest } from '@/lib/admin-requests';
 import { adminMayCancel, extendableDeadline } from '@/lib/admin-requests/constants';
 import { guardPage } from '@/lib/auth/session';
 import { localized } from '@/lib/catalog/localized';
+import { answerRows } from '@/lib/provider-feed/answers';
 import { Link } from '@/lib/i18n/navigation';
 import { instantLabel, regionDefaultLocale } from '@/lib/requests/view';
 
@@ -204,17 +205,42 @@ export default async function Page({ params }: Props) {
           <p className="text-body-s text-text-secondary">{t('none')}</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {applications.map((a) => (
-              <li key={a.id} className={row}>
-                <span className="text-text-primary">
-                  {a.provider_name ?? '—'}
-                  {a.selected ? ` · ${t('current')}` : ''}
-                </span>
-                <span className="text-text-secondary">
-                  <code>{a.status}</code> · {at(a.status_changed_at)}
-                </span>
-              </li>
-            ))}
+            {applications.map((a) => {
+              const answers = answerRows(a.answers, a.questions_snapshot, text, {
+                yes: t('answerYes'),
+                no: t('answerNo'),
+              });
+              return (
+                <li key={a.id} className="flex flex-col gap-1.5">
+                  <div className={row}>
+                    <span className="text-text-primary">
+                      {a.provider_name ?? '—'}
+                      {a.selected ? ` · ${t('current')}` : ''}
+                    </span>
+                    <span className="text-text-secondary">
+                      <code>{a.status}</code> · {at(a.status_changed_at)}
+                    </span>
+                  </div>
+                  {a.message ? (
+                    <p className="whitespace-pre-line text-body-s text-text-secondary" dir="auto">
+                      {a.message}
+                    </p>
+                  ) : null}
+                  {answers && answers.length > 0 ? (
+                    <dl className="flex flex-col gap-1 text-body-s">
+                      {answers.map((answer) => (
+                        <div key={answer.key} className="flex flex-col">
+                          <dt className="text-text-secondary">{answer.label}</dt>
+                          <dd className="whitespace-pre-line text-text-primary" dir="auto">
+                            {answer.value}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  ) : null}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

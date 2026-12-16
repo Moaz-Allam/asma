@@ -54,7 +54,7 @@ BEGIN
   INSERT INTO public.applications (id, region, request_id, provider_id, message)
   VALUES (pg_temp.app(p), 'TR', pg_temp.r(p), pg_temp.u('a1'), 'An offer for the payment tests, long enough.');
   IF p_choose THEN
-    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated')::text, true);
+    PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated', 'aal', 'aal2')::text, true);
     PERFORM public.choose_provider(pg_temp.r(p), pg_temp.app(p), 'draft-2');
   END IF;
   RETURN pg_temp.r(p);
@@ -72,7 +72,7 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_user = 'anon' THEN '{"role": "anon"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', CASE WHEN p_user = 'anon' THEN 'anon' ELSE 'authenticated' END);
   BEGIN
     EXECUTE p_sql INTO v;
@@ -117,7 +117,7 @@ END $$;
 -- The statement that signs c1 in, for a probe that calls a definer function as postgres.
 CREATE FUNCTION pg_temp.as_c1() RETURNS text LANGUAGE sql AS $$
   SELECT format($q$SELECT set_config('request.jwt.claims', %L, true)$q$,
-                jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated')::text) $$;
+                jsonb_build_object('sub', pg_temp.u('c1'), 'role', 'authenticated', 'aal', 'aal2')::text) $$;
 CREATE FUNCTION pg_temp.err(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN
   EXECUTE p_sql;
@@ -439,11 +439,12 @@ SELECT is(public.apply_fee_paid(pg_temp.fee(11), pg_temp.att(11), 'pay-21-p11', 
 CREATE FUNCTION pg_temp.checkout_as(p_user text, p_attempt uuid) RETURNS text LANGUAGE sql AS $$
   SELECT pg_temp.call_as(p_user, format('SELECT public.my_checkout(%L)::text', p_attempt)) $$;
 SELECT is((SELECT array_agg(k ORDER BY k) FROM jsonb_object_keys(pg_temp.checkout_as('c1', pg_temp.att(12))::jsonb) k),
-  ARRAY['amount', 'application_id', 'attempt_id', 'deadline', 'fee_id', 'fee_kind', 'fee_status', 'late_refund', 'locale', 'reason', 'request_id', 'status', 'url'],
+  ARRAY['amount', 'application_id', 'attempt_id', 'currency', 'deadline', 'fee_id', 'fee_kind', 'fee_status', 'late_refund', 'locale', 'reason', 'region', 'request_id', 'status', 'url'],
   'AC-7: the named fields only: no token, no IP, no PSP payment id');
 SELECT is(pg_temp.checkout_as('c1', pg_temp.att(12))::jsonb - 'attempt_id' - 'amount' - 'application_id' - 'deadline' - 'fee_id',
   jsonb_build_object('request_id', pg_temp.r(12), 'fee_kind', 'commission', 'fee_status', 'pending', 'status', 'queued',
-                     'reason', NULL, 'url', NULL, 'locale', 'ar', 'late_refund', false),
+                     'reason', NULL, 'url', NULL, 'locale', 'ar', 'late_refund', false, 'currency', 'TRY',
+                     'region', 'TR'),
   'AC-7: a queued attempt, with no URL yet');
 SELECT public.mark_checkout_ready(pg_temp.att(12), 'tok-21-12', 'https://pay.example.test/p/tok-21-12');
 SELECT is(pg_temp.checkout_as('c1', pg_temp.att(12))::jsonb ->> 'url', 'https://pay.example.test/p/tok-21-12',

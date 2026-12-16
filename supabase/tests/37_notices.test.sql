@@ -52,7 +52,7 @@ UPDATE public.platform_settings SET value = 'true'
 UPDATE public.platform_settings SET value = 'false' WHERE region = 'TR' AND key IN ('apply_needs_email', 'auto_close_enabled');
 
 CREATE FUNCTION pg_temp.as_user(p_user text) RETURNS text LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 CREATE FUNCTION pg_temp.req(p integer, c text DEFAULT 'c1', p_apps text[] DEFAULT ARRAY['a1', 'a2']) RETURNS uuid
 LANGUAGE plpgsql AS $$
 BEGIN
@@ -99,7 +99,7 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_user = 'anon' THEN '{"role": "anon"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', CASE WHEN p_user = 'anon' THEN 'anon' ELSE 'authenticated' END);
   BEGIN
     EXECUTE p_sql INTO v;
@@ -387,7 +387,7 @@ BEGIN
   IF NOT pg_temp.rt_ready() THEN
     RETURN -1;
   END IF;
-  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_as), 'role', 'authenticated')::text, true);
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_as), 'role', 'authenticated', 'aal', 'aal2')::text, true);
   PERFORM set_config('realtime.topic', 'notices:' || pg_temp.u(p_topic_of)::text, true);
   SET LOCAL ROLE authenticated;
   EXECUTE 'SELECT count(*)::integer FROM realtime.messages WHERE topic = $1' INTO v USING 'notices:' || pg_temp.u(p_topic_of)::text;

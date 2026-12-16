@@ -8,7 +8,8 @@ import {
   type ReportReason,
 } from '@/lib/reports/constants';
 import { REPORTS_BUCKET, SIGNED_LINK_SECONDS } from '@/lib/storage/buckets';
-import { signedLink } from '@/lib/storage/server';
+import { sniff } from '@/lib/storage/files';
+import { firstBytes, signedLink } from '@/lib/storage/server';
 
 import { HandleResult, PhotoView, ReportDetail, ReportQueue } from './schemas';
 
@@ -21,7 +22,7 @@ import { HandleResult, PhotoView, ReportDetail, ReportQueue } from './schemas';
 
 export type { ReportDetail, ReportParty, ReportQueue, ReportRow } from './schemas';
 
-type Refused = { ok: false; code: AdminReportCode };
+type Refused = { ok: false; code: AdminReportCode | 'photo_invalid' };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -101,5 +102,12 @@ export async function reportPhotoLink(photoId: string): Promise<{ ok: true; url:
   const result = await call('log_report_photo_view', { p_photo_id: photoId });
   if ('ok' in result) return result;
   const view = PhotoView.parse(result.data);
+  // R19 F-6: `add_report_photo` is granted to `authenticated`, so a reporter could register an object that skipped the
+  // door's first bytes check. Admin's link is the one place that object would be opened, so its bytes are read again
+  // here, as the admin, and anything but a JPEG is never signed. A failed read throws (`action_failed`, retry).
+  const head = await firstBytes(REPORTS_BUCKET, view.path, 3);
+  if (head === 'failed') throw new Error('report_photo_read_failed');
+  if (head === 'refused') return { ok: true, url: null };
+  if (sniff(head) !== 'jpeg') return { ok: false, code: 'photo_invalid' };
   return { ok: true, url: await signedLink(REPORTS_BUCKET, view.path, SIGNED_LINK_SECONDS) };
 }

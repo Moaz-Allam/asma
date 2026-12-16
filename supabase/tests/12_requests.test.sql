@@ -85,7 +85,7 @@ SELECT set_config('pricing.publishing', 'off', true);
 
 -- Helpers. Every one runs as its caller; the grants let them run under the authenticated role.
 CREATE FUNCTION pg_temp.as_user(p_id text) RETURNS text LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', p_id, 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', p_id, 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 CREATE FUNCTION pg_temp.today() RETURNS date LANGUAGE sql STABLE AS $$
   SELECT (now() AT TIME ZONE 'Europe/Istanbul')::date $$;
 CREATE FUNCTION pg_temp.ans() RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$

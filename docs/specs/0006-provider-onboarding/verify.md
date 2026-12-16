@@ -165,8 +165,16 @@ Recorded 2026-11-10 on the local stack (`context/library-docs.md` holds the deta
       - upload into another provider's folder
       - `POST /rest/v1/rpc/decide_provider`
       - `PATCH /rest/v1/providers` to set `status`
-- [ ] With a real admin token and no view row: signing a link to an object is refused → AC-22, AC-29
+- [x] With a real admin token and no view row: signing a link to an object is refused → AC-22, AC-29
 - [ ] With a real admin token and a fresh view row for a replaced file: reading a new object at the reused path is refused → AC-22, AC-29
-- [ ] With a real customer token and a real admin token, each refused: `accept_provider_docs_consent`, `register_provider_document`, an
+- [x] With a real customer token and a real admin token, each refused: `accept_provider_docs_consent`, `register_provider_document`, an
       upload to each bucket → AC-21, AC-22, AC-29
 - [ ] No CSP violation on the preview in stable Chrome, on the review page with an image shown → AC-25
+
+**Run 2026-12-16, production (`aldebyani.vercel.app`, project `lrejqpcgsugjiijuakoq`), real tokens from the owner's sign ins, the publishable key only:** provider (approved): reading and signing another provider's object 404 `NoSuchKey`; an upload into another
+provider's folder 403 `upload_refused`; `decide_provider` `forbidden`; `PATCH providers` 403. Admin: signing and reading a real
+provider document with no view row 404; consent and register `forbidden`; an upload to each of the four buckets 403. Customer:
+consent and register `forbidden`; uploads to `provider-documents`, `report-photos` and `service-agreements` refused. **Owed:** the
+provider's overwrite and delete of their own current file (not run on production: a failed guard would lose a real document;
+pgTAP 07 covers both), the consent-less upload (the demo provider already consented), the reused path read, and the device and
+file items above (iPhone, Android, e-Devlet PDF, 10 MB, `.exe`).

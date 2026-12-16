@@ -67,7 +67,7 @@ CREATE FUNCTION pg_temp.offer(p_request integer, p_provider text, p_minute integ
           date_trunc('hour', now()) - interval '1 hour' + make_interval(mins => p_minute))
   RETURNING id $$;
 CREATE FUNCTION pg_temp.as_user(p text) RETURNS text LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p), 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p), 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 CREATE FUNCTION pg_temp.err(p_sql text) RETURNS text LANGUAGE plpgsql AS $$
 BEGIN
   EXECUTE p_sql;

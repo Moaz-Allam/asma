@@ -11,12 +11,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const m = vi.hoisted(() => ({
   rpc: vi.fn(),
   sign: vi.fn(),
+  head: vi.fn(async (): Promise<Uint8Array | 'refused' | 'failed'> => new Uint8Array([0xff, 0xd8, 0xff])),
   revalidate: vi.fn(),
   role: { current: 'customer' as 'customer' | 'provider' | 'admin' },
 }));
 
 vi.mock('@/lib/db/server', () => ({ createSupabaseServer: vi.fn(async () => ({ rpc: m.rpc })) }));
-vi.mock('@/lib/storage/server', () => ({ signedLink: m.sign }));
+vi.mock('@/lib/storage/server', () => ({ signedLink: m.sign, firstBytes: m.head }));
 vi.mock('@/lib/observability/server', () => ({ reportServerError: vi.fn() }));
 vi.mock('next/cache', () => ({ revalidatePath: m.revalidate }));
 vi.mock('@/lib/auth/session', async (original) => {
@@ -102,6 +103,28 @@ describe('the parties door and actions (AC-1, AC-2, AC-6, AC-7)', () => {
     const climbing = await addReportPhotoAction({ reportId: REPORT, path: `TR/${REPORT}/../x.jpg` });
     expect(climbing.success).toBe(false);
     expect(m.rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses file_invalid for bytes that are not a JPEG or a refused read, action_failed for a failed read (R19)', async () => {
+    m.rpc.mockResolvedValue({ data: { status: 'ok', photo_id: PHOTO, replayed: false }, error: null });
+    const path = reportPhotoPath('TR', REPORT, PHOTO);
+    m.head.mockResolvedValueOnce(new Uint8Array([0x89, 0x50, 0x4e]));
+    expect(await addReportPhotoAction({ reportId: REPORT, path })).toEqual({
+      success: false,
+      error: 'file_invalid',
+    });
+    m.head.mockResolvedValueOnce('refused');
+    expect(await addReportPhotoAction({ reportId: REPORT, path })).toEqual({
+      success: false,
+      error: 'file_invalid',
+    });
+    m.head.mockResolvedValueOnce('failed');
+    expect(await addReportPhotoAction({ reportId: REPORT, path })).toEqual({
+      success: false,
+      error: 'action_failed',
+    });
+    expect(m.rpc).not.toHaveBeenCalled();
+    expect(m.head).toHaveBeenLastCalledWith('report-photos', path, 3);
   });
 
   it('reads my report strictly: an outcome or a note would fail the parse', async () => {
@@ -200,6 +223,29 @@ describe('the admin door and actions (AC-4, AC-5)', () => {
     m.rpc.mockResolvedValue(refuse('forbidden'));
     m.sign.mockReset();
     expect(await reportPhotoLinkAction({ photoId: PHOTO })).toEqual({ success: false, error: 'forbidden' });
+    expect(m.sign).not.toHaveBeenCalled();
+  });
+
+  it('reads the photo bytes again before admin opens it (R19 F-6)', async () => {
+    const path = `TR/${REPORT}/${PHOTO}.jpg`;
+    m.rpc.mockResolvedValue({ data: { bucket: 'report-photos', path }, error: null });
+    m.sign.mockReset();
+    m.sign.mockResolvedValue('https://signed.example/x');
+    m.head.mockResolvedValueOnce(new Uint8Array([0x3c, 0x73, 0x76]));
+    expect(await reportPhotoLinkAction({ photoId: PHOTO })).toEqual({
+      success: false,
+      error: 'photo_invalid',
+    });
+    expect(m.head).toHaveBeenLastCalledWith('report-photos', path, 3);
+    expect(m.sign).not.toHaveBeenCalled();
+    m.head.mockResolvedValueOnce('refused');
+    expect(await reportPhotoLinkAction({ photoId: PHOTO })).toEqual({ success: true, data: { url: null } });
+    expect(m.sign).not.toHaveBeenCalled();
+    m.head.mockResolvedValueOnce('failed');
+    expect(await reportPhotoLinkAction({ photoId: PHOTO })).toEqual({
+      success: false,
+      error: 'action_failed',
+    });
     expect(m.sign).not.toHaveBeenCalled();
   });
 

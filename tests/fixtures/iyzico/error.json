@@ -1,0 +1,9 @@
+{
+  "_source": "docs.iyzico.com error response shape (status, errorCode, errorMessage, locale, systemTime, conversationId), read 2026-12-15; codes are placeholders until S1",
+  "status": "failure",
+  "errorCode": "__CODE__",
+  "errorMessage": "__MESSAGE__",
+  "locale": "en",
+  "systemTime": 1687113618054,
+  "conversationId": "__CONVERSATION__"
+}
