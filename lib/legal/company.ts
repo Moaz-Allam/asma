@@ -9,13 +9,21 @@
 export type CompanyField =
   'tradeName' | 'brand' | 'mersis' | 'taxOffice' | 'taxNumber' | 'address' | 'kep' | 'email' | 'phone';
 
+/**
+ * The legal form, from the tax certificate (vergi levhası, received 2026-12-16): a sole proprietorship in the
+ * owner's own name, whose trade name is that name. A sole proprietor has a MERSİS number only when registered with
+ * a chamber of commerce, so for one the tax office and tax number stand in for it.
+ */
+export type LegalForm = 'sole_proprietor' | 'company';
+export const LEGAL_FORM: LegalForm = 'sole_proprietor';
+
 export const COMPANY: Readonly<Record<CompanyField, string | null>> = {
-  tradeName: null,
+  tradeName: 'Asma Awad M Aldebyani',
   brand: 'Aldebyani',
   mersis: null,
-  taxOffice: null,
-  taxNumber: null,
-  address: null,
+  taxOffice: 'Başakşehir',
+  taxNumber: '0501236126',
+  address: 'Kayabaşı Mah. Akzambak Sk. Adım İstanbul B2 No: 2 P, Başakşehir / İstanbul',
   kep: null,
   email: 'info@aldebyanigroup.com',
   phone: '+90 505 061 15 68',
@@ -34,20 +42,17 @@ export const COMPANY_FIELDS: readonly CompanyField[] = [
   'phone',
 ];
 
-/** What iyzico's contact section needs before the merchant application. */
-export const REQUIRED_COMPANY_FIELDS: readonly CompanyField[] = [
-  'tradeName',
-  'mersis',
-  'address',
-  'kep',
-  'email',
-  'phone',
-];
+/** What iyzico's contact section needs before the merchant application, by legal form. */
+export const REQUIRED_COMPANY_FIELDS: Readonly<Record<LegalForm, readonly CompanyField[]>> = {
+  company: ['tradeName', 'mersis', 'address', 'kep', 'email', 'phone'],
+  sole_proprietor: ['tradeName', 'taxOffice', 'taxNumber', 'address', 'kep', 'email', 'phone'],
+};
 
 export function missingCompanyFields(
   company: Readonly<Record<CompanyField, string | null>> = COMPANY,
+  form: LegalForm = LEGAL_FORM,
 ): CompanyField[] {
-  return REQUIRED_COMPANY_FIELDS.filter((field) => !company[field]?.trim());
+  return REQUIRED_COMPANY_FIELDS[form].filter((field) => !company[field]?.trim());
 }
 
 export const SOCIAL_NETWORKS = ['instagram', 'facebook', 'x', 'tiktok', 'youtube', 'linkedin'] as const;

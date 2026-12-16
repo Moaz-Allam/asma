@@ -54,9 +54,11 @@ function main() {
     console.error('launch:gate: public/landing/ still holds borrowed photos (BORROWED_PHOTOS = true, D109).');
   }
   const company = readFileSync(join(process.cwd(), 'lib', 'legal', 'company.ts'), 'utf8');
-  const missing = ['tradeName', 'mersis', 'address', 'kep', 'email', 'phone'].filter((field) =>
-    new RegExp(`\\b${field}: (null|'\\s*')`).test(company),
-  );
+  // Mirrors REQUIRED_COMPANY_FIELDS: a sole proprietor shows the tax office and tax number in place of MERSİS.
+  const required = /LEGAL_FORM: LegalForm = 'sole_proprietor'/.test(company)
+    ? ['tradeName', 'taxOffice', 'taxNumber', 'address', 'kep', 'email', 'phone']
+    : ['tradeName', 'mersis', 'address', 'kep', 'email', 'phone'];
+  const missing = required.filter((field) => new RegExp(`\\b${field}: (null|'\\s*')`).test(company));
   if (missing.length > 0) {
     failed = true;
     console.error(
