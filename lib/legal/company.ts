@@ -26,7 +26,7 @@ export const COMPANY: Readonly<Record<CompanyField, string | null>> = {
   address: 'Kayabaşı Mah. Akzambak Sk. Adım İstanbul B2 No: 2 P, Başakşehir / İstanbul',
   kep: null,
   email: 'info@aldebyanigroup.com',
-  phone: '+90 505 061 15 68',
+  phone: '+90 551 000 43 29',
 };
 
 /** The order the details are shown in. */
