@@ -8,15 +8,16 @@
 -- only once its object is gone. Every function here is the relay's (service_role), none is on the API for users.
 
 -- ═══════════════════════════════════════════════════════════════════════════
--- 1. The two periods: whole days, 1 to 3650, per region. Unset means the job does nothing for that kind.
+-- 1. The two periods: whole days, 30 to 3650, per region (one typo cannot wipe evidence a day after handling). Unset means the job does nothing for that kind.
 -- ═══════════════════════════════════════════════════════════════════════════
 
 alter table public.platform_settings
   add constraint platform_settings_retention_days_valid check (
     case when key not in ('provider_file_retention_days', 'report_photo_retention_days') then true
          when jsonb_typeof(value) <> 'number' then false
-         else (value #>> '{}')::numeric = trunc((value #>> '{}')::numeric)
-              and (value #>> '{}')::numeric between 1 and 3650 end);
+         -- Digits only, so `30.0` (kept as written by jsonb) can never reach the integer cast below.
+         when (value #>> '{}') !~ '^[0-9]{1,4}$' then false
+         else (value #>> '{}')::integer between 30 and 3650 end);
 
 create function public.retention_days(p_region text, p_key text)
   returns integer
@@ -36,7 +37,8 @@ revoke all on function public.retention_days(text, text) from public, anon, auth
 -- 2. What is due. Each reads the rules once, so the list and the forget agree.
 -- ═══════════════════════════════════════════════════════════════════════════
 
--- An Auth user with no profile, 30 days after sign up. profiles.id references auth.users on delete restrict, so an
+-- An Auth user with no profile, 30 days after its last sign up attempt, sign in or change (a code sent long ago and
+-- verified today must not be removed mid onboarding). profiles.id references auth.users on delete restrict, so an
 -- onboarded account cannot be removed even if this were wrong.
 create function public.retention_signup_due(p_user uuid)
   returns boolean
@@ -48,16 +50,16 @@ as $$
   select exists (
     select 1 from auth.users u
      where u.id = p_user
-       and u.created_at < now() - interval '30 days'
+       and greatest(u.created_at, u.last_sign_in_at, u.updated_at) < now() - interval '30 days'
        and not exists (select 1 from public.profiles p where p.id = u.id));
 $$;
 
 revoke all on function public.retention_signup_due(uuid) from public, anon, authenticated;
 grant execute on function public.retention_signup_due(uuid) to service_role;
 
--- A rejected file, its period after review; or every file of a provider who never submitted (draft) or was
--- rejected, its period after the provider's last change or the decision. Approved, pending and suspended
--- providers keep every file that is not itself rejected.
+-- A file older than the period that is either rejected (its period after review), or belongs to a provider who never
+-- submitted (draft) or was rejected, with no change, decision or upload inside the period. Approved, pending and
+-- suspended providers keep every file that is not itself rejected.
 create function public.retention_due_documents()
   returns table (id uuid, bucket text, path text)
   language sql
@@ -71,11 +73,14 @@ as $$
     left join storage.objects o on o.id = d.object_id
     cross join lateral (select public.retention_days(d.region, 'provider_file_retention_days') as days) k
    where k.days is not null
+     and d.uploaded_at < now() - make_interval(days => k.days)
      and (   (d.status = 'rejected' and d.reviewed_at < now() - make_interval(days => k.days))
-          or (p.status = 'draft' and p.updated_at < now() - make_interval(days => k.days)
-              and d.created_at < now() - make_interval(days => k.days))
-          or (p.status = 'rejected'
-              and coalesce(p.decided_at, p.updated_at) < now() - make_interval(days => k.days)));
+          or (p.status in ('draft', 'rejected')
+              and greatest(p.updated_at, p.decided_at) < now() - make_interval(days => k.days)
+              -- A provider who came back and uploaded inside the period is active again: keep all their files.
+              and not exists (select 1 from public.provider_documents d2
+                               where d2.provider_id = p.id
+                                 and d2.uploaded_at >= now() - make_interval(days => k.days))));
 $$;
 
 revoke all on function public.retention_due_documents() from public, anon, authenticated, service_role;
@@ -109,7 +114,14 @@ create function public.report_photo_object_due(p_name text, p_created_at timesta
 as $$
   select case
     when exists (select 1 from public.report_photos ph where ph.object_path = p_name)
-      then exists (select 1 from public.retention_due_photos() d where d.path = p_name)
+      then exists (
+        select 1
+          from public.report_photos ph
+          join public.problem_reports r on r.id = ph.report_id
+         where ph.object_path = p_name
+           and r.status = 'handled'
+           and r.handled_at < now() - make_interval(days => coalesce(
+                 public.retention_days(r.region, 'report_photo_retention_days'), 1000000)))
     else p_created_at < now() - interval '24 hours'
   end;
 $$;
@@ -134,7 +146,7 @@ begin
     'signups', coalesce((
       select jsonb_agg(x.id) from (
         select u.id from auth.users u
-         where u.created_at < now() - interval '30 days'
+         where greatest(u.created_at, u.last_sign_in_at, u.updated_at) < now() - interval '30 days'
            and not exists (select 1 from public.profiles p where p.id = u.id)
          order by u.created_at limit v_limit) x), '[]'::jsonb),
     'documents', coalesce((
@@ -243,6 +255,37 @@ begin
   return case when tg_op = 'DELETE' then old else new end;
 end;
 $$;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 4b. The provider buckets get a delete guard for service_role: a file a document row points to goes only when it is
+--     due, so a provider who submits between the list and the remove keeps their files. Objects no row points to stay
+--     removable, as for their owner (D114). Signed in users are still governed by the bucket policies.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+create function public.provider_files_delete_guard()
+  returns trigger
+  language plpgsql
+  security definer
+  set search_path = ''
+as $$
+begin
+  if old.bucket_id in ('provider-documents', 'provider-photos')
+     and coalesce(current_setting('role', true), '') = 'service_role'
+     and exists (select 1 from public.provider_documents d where d.object_id = old.id)
+     and not exists (select 1 from public.retention_due_documents() x
+                      join public.provider_documents d on d.id = x.id
+                     where d.object_id = old.id) then
+    raise exception 'delete_refused' using errcode = '42501';
+  end if;
+  return old;
+end;
+$$;
+
+revoke all on function public.provider_files_delete_guard() from public, anon, authenticated, service_role;
+
+create trigger provider_files_delete_guard
+  before delete on storage.objects
+  for each row execute function public.provider_files_delete_guard();
 
 -- ═══════════════════════════════════════════════════════════════════════════
 -- 5. The task and its schedule: once a day, 03:41 UTC.

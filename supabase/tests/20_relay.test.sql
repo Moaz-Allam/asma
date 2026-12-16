@@ -178,8 +178,9 @@ SELECT results_eq(
             ('relay-email', '* * * * *', 'select public.relay_kick(''email'')'),
             ('relay-heartbeat', '*/5 * * * *', 'select public.relay_kick(''heartbeat'')'),
             ('relay-reconcile-daily', '*/10 0-1 * * *', 'select public.relay_kick(''reconcile_daily'')'),
-            ('relay-reconcile-pending', '*/15 * * * *', 'select public.relay_kick(''reconcile_pending'')') $$,
-  'AC-6, R-11: the four schedules, and 13''s email lane (spec 0011-13 R-12)');
+            ('relay-reconcile-pending', '*/15 * * * *', 'select public.relay_kick(''reconcile_pending'')'),
+            ('relay-retention', '41 3 * * *', 'select public.relay_kick(''retention'')') $$,
+  'AC-6, R-11: the four schedules, 13''s email lane (spec 0011-13 R-12) and 21''s retention (spec 0011-21 AC-6)');
 
 -- ══ AC-20, R-4, R-8: checkout_context ══════════════════════════════════════════
 SELECT is(public.checkout_context((SELECT id FROM a1)) - 'attempt_age_seconds',
