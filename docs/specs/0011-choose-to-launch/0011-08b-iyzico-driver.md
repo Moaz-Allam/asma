@@ -235,6 +235,26 @@ keys; turns the recorded fixtures into a live sandbox check, B3), S2 (live terms
   without `fraudStatus`, a refused refund at HTTP 200, a timeout before the refund post, a cancel then the daily
   compare, an uppercase or short webhook signature, a long payment id, a 403 HTML body, an unknown failure code.
 
+**Review amendments (2026-12-16)**, from the Sonnet `/check review`, the slice review and the security review
+(`docs/reviews/2026-12-15-feat-08b-iyzico-driver*.md`). They win over the ACs too:
+
+- **X-21, AC-6:** the done refund entries decide the status; `paymentRefundStatus` only stops a read. A null or
+  missing status makes no claim; any other status but `NOT_REFUNDED` with no done entry is `psp_error` (try again).
+  A total below `paidPrice` reads `partially_refunded`, never `psp_bad_response`.
+- **X-22, AC-7:** only a full refund is sent: an amount other than the paid amount is `reconcile_mismatch`, so two
+  tries under reporting lag cannot each post a part. Two tries at once post once (tested, `tests/relay-iyzico.test.ts`).
+- **X-23, X-13:** a 401 or 403 whose JSON body names an `AUTH_CODES` code is `psp_not_configured`; a bare one stays
+  `psp_error`.
+- **X-24, X-14:** the JSON reader throws when the runtime gives no number source text, never falls back to a float.
+- **X-25, X-19:** the answer is read chunk by chunk and dropped past 512 KiB.
+- **X-26, AC-10:** the webhook payload keeps `iyziEventType`, `iyziPaymentId`, `paymentConversationId`, `status`,
+  `iyziReferenceCode`, `iyziEventTime`; never the token or `merchantId`.
+- **X-27, AC-13:** `billingAddress.contactName` is the full name as given; the name and surname pair only when there
+  is none. The privacy page's iyzico line names what is sent: name, phone, email, city, IP address and our account
+  number.
+- **X-28, AC-16:** `npm run launch:gate` fails while any `tests/fixtures/iyzico/*.json` `_source` still cites the docs:
+  the tests prove only that the driver agrees with its fixtures, so the sandbox recordings gate go-live.
+
 ## Feature design
 
 **Files**: `lib/psp/iyzico.ts` (the adapter), `lib/psp/iyzico-http.ts` (signing, `fetch`, errors),

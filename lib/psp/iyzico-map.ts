@@ -236,7 +236,8 @@ export function readPayment(answer: IyzicoAnswer, pspPaymentId: string): Payment
   } else if (payment.paymentStatus === '1') {
     // A refund status that claims money went back while no done entry shows it does not read.
     // The entries may lag the status (X-3): try again rather than guess.
-    if (refundStatus !== undefined && refundStatus !== 'NOT_REFUNDED') throw new PspError('psp_error');
+    // A missing or null status makes no claim (review 2026-12-15).
+    if (refundStatus != null && refundStatus !== 'NOT_REFUNDED') throw new PspError('psp_error');
     status = 'paid';
   }
   const transactionIds = Array.isArray(payment.itemTransactions)
@@ -269,7 +270,6 @@ const WEBHOOK_KEEP = [
   'iyziPaymentId',
   'paymentConversationId',
   'status',
-  'merchantId',
   'iyziReferenceCode',
   'iyziEventTime',
 ] as const;

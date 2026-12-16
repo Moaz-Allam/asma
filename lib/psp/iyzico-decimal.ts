@@ -89,7 +89,11 @@ type Reviver = (this: unknown, key: string, value: unknown, context?: { source?:
  * a float. Throws on text that is not JSON, like JSON.parse.
  */
 export function parseIyzicoJson(text: string): unknown {
-  const reviver: Reviver = (_key, value, context) =>
-    typeof value === 'number' ? (context?.source ?? String(value)) : value;
+  const reviver: Reviver = (_key, value, context) => {
+    if (typeof value !== 'number') return value;
+    // A runtime without `context.source` would hand us the float's text: refuse rather than lose a digit.
+    if (typeof context?.source !== 'string') throw new Error('json_source_unavailable');
+    return context.source;
+  };
   return JSON.parse(text, reviver as Parameters<typeof JSON.parse>[1]);
 }

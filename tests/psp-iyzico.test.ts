@@ -19,6 +19,7 @@ import {
   signatureText,
   sumToMinorHalfUp,
 } from '@/lib/psp/iyzico-decimal';
+import { readPayment } from '@/lib/psp/iyzico-map';
 import { authorization, iyzicoCall, type IyzicoConfig } from '@/lib/psp/iyzico-http';
 import { dailyMismatch } from '@/lib/relay/reconcile';
 
@@ -135,9 +136,13 @@ describe('AC-3: figures as exact text, never a float', () => {
   });
 
   it('no decimal goes through Number() or parseFloat in the driver (source test)', () => {
-    for (const file of ['iyzico.ts', 'iyzico-map.ts', 'iyzico-http.ts']) {
+    // Only these Number() calls stand: a BigInt already bounded by MAX_MINOR, an exponent, the content-length.
+    const allowed = ['Number(minor)', 'Number(exp)', "Number(response.headers.get('content-length')"];
+    for (const file of ['iyzico.ts', 'iyzico-map.ts', 'iyzico-http.ts', 'iyzico-decimal.ts']) {
       const source = readFileSync(`lib/psp/${file}`, 'utf8');
-      expect(source).not.toMatch(/parseFloat|Number\(\s*(answer|payment|entry|refunded|cancelled)/);
+      expect(source).not.toMatch(/parseFloat|parseInt|Number\.parseFloat|\+\s*answer\./);
+      const calls = source.match(/Number\([^)]*\)?/g) ?? [];
+      for (const call of calls) expect(allowed.some((a) => call.startsWith(a))).toBe(true);
     }
   });
 
@@ -207,6 +212,14 @@ describe('AC-4, AC-13: the initialize body', () => {
       country: 'Turkey',
       address: 'Istanbul, Türkiye',
     });
+    // A one word name: the contact is that word, not the pair (slice review 2026-12-15).
+    expect(
+      (
+        initializeBody({ ...request, buyer: { ...request.buyer, fullName: 'Ali' } }).billingAddress as {
+          contactName: string;
+        }
+      ).contactName,
+    ).toBe('Ali');
     expect(initializeBody({ ...request, buyer: { ...request.buyer, ip: '10.0.0.9' } }).buyer).toMatchObject({
       ip: '10.0.0.9',
     });
@@ -301,6 +314,7 @@ describe('AC-5: retrieve', () => {
       (t: string) => t.replace(/"signature": "[0-9a-f]+"/, `"signature": "${'0'.repeat(64)}"`),
       (t: string) => t.replace(/"token": "[^"]+"/, '"token": "someone-else"'),
       (t: string) => t.replace(/"conversationId": "[^"]+",/, ''),
+      (t: string) => t.replace(/,\s*"signature": "[0-9a-f]+"/, ''),
     ];
     for (const change of tamper) {
       const sim = createIyzicoSim();
@@ -524,6 +538,26 @@ describe('AC-6: retrieve a payment', () => {
       pspFee: 46,
     });
   });
+
+  it('a null refund status makes no claim; a claim with no done entry tries again (review 2026-12-15)', () => {
+    const answer = (refundStatus: unknown) =>
+      ({
+        status: 'success',
+        payments: [
+          {
+            paymentId: '27',
+            paymentStatus: '1',
+            paidPrice: '123.40',
+            currency: 'TRY',
+            paymentRefundStatus: refundStatus,
+            refunds: [],
+          },
+        ],
+      }) as never;
+    expect(readPayment(answer(null), '27').status).toBe('paid');
+    expect(readPayment(answer(undefined), '27').status).toBe('paid');
+    expect(() => readPayment(answer('TOTAL_REFUNDED'), '27')).toThrow();
+  });
 });
 
 describe('AC-8: the webhook', () => {
@@ -533,6 +567,7 @@ describe('AC-8: the webhook', () => {
     expect(event).toMatchObject({ token: 'tok', pspPaymentId: '20885695' });
     expect(event.eventKey).toMatch(/^iyzico:[0-9a-f]{64}$/);
     expect(event.payload).not.toHaveProperty('token');
+    expect(event.payload).not.toHaveProperty('merchantId');
   });
 
   it('refuses no header, a short or uppercase-wrong signature, a forged one, and junk', async () => {
@@ -582,6 +617,8 @@ describe('AC-9: transport errors', () => {
   it.each([
     ['a 403 HTML page', new Response('<html>blocked</html>', { status: 403 }), 'psp_error'],
     ['a 401', new Response('', { status: 401 }), 'psp_error'],
+    ['a 401 naming an auth code', json({ status: 'failure', errorCode: '1000' }, 401), 'psp_not_configured'],
+    ['a 403 naming another code', json({ status: 'failure', errorCode: '5001' }, 403), 'psp_error'],
     ['a 502', new Response('', { status: 502 }), 'psp_error'],
     ['not JSON', new Response('<html/>', { status: 200 }), 'psp_bad_response'],
     ['an array', json([1]), 'psp_bad_response'],

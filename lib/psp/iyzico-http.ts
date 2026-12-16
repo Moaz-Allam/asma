@@ -130,21 +130,25 @@ export async function iyzicoCall(config: IyzicoConfig, deadline: number, call: C
     const name = error instanceof Error ? error.name : '';
     throw new PspError(name === 'TimeoutError' || name === 'AbortError' ? 'psp_timeout' : 'psp_error');
   }
-  // X-13: a bare 401, 403 or 5xx may be a WAF or an outage, not a wrong key: try again later.
-  if (response.status >= 500 || response.status === 401 || response.status === 403) {
-    throw new PspError('psp_error');
+  // X-13: a 5xx, or a bare 401 or 403, may be an outage or a WAF, not a wrong key: try again later. A 401 or 403
+  // whose body names an auth code is a wrong key (slice review 2026-12-15).
+  if (response.status >= 500) throw new PspError('psp_error');
+  if (response.status === 401 || response.status === 403) {
+    let denied: unknown = null;
+    try {
+      denied = parseIyzicoJson(await readCapped(response));
+    } catch {
+      // A body that is not JSON (or not readable) stays a bare refusal.
+    }
+    const deniedCode = isObject(denied) ? errorCode(denied) : null;
+    throw new PspError(
+      deniedCode !== null && AUTH_CODES.has(deniedCode) ? 'psp_not_configured' : 'psp_error',
+    );
   }
   const length = Number(response.headers.get('content-length') ?? '0');
   if (length > IYZICO_MAX_ANSWER_BYTES) throw new PspError('psp_bad_response');
 
-  let text: string;
-  try {
-    text = await response.text();
-  } catch (error) {
-    const name = error instanceof Error ? error.name : '';
-    throw new PspError(name === 'TimeoutError' || name === 'AbortError' ? 'psp_timeout' : 'psp_error');
-  }
-  if (Buffer.byteLength(text, 'utf8') > IYZICO_MAX_ANSWER_BYTES) throw new PspError('psp_bad_response');
+  const text = await readCapped(response);
   let answer: unknown;
   try {
     answer = parseIyzicoJson(text);
@@ -158,4 +162,32 @@ export async function iyzicoCall(config: IyzicoConfig, deadline: number, call: C
   }
   if (answer.status !== 'success' && answer.status !== 'failure') throw new PspError('psp_bad_response');
   return answer;
+}
+
+/**
+ * X-19: the answer's text, read chunk by chunk and given up past the cap, so an oversized body is never held whole
+ * (security review 2026-12-15).
+ */
+async function readCapped(response: Response): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return '';
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > IYZICO_MAX_ANSWER_BYTES) {
+        await reader.cancel().catch(() => undefined);
+        throw new PspError('psp_bad_response');
+      }
+      chunks.push(value);
+    }
+  } catch (error) {
+    if (error instanceof PspError) throw error;
+    const name = error instanceof Error ? error.name : '';
+    throw new PspError(name === 'TimeoutError' || name === 'AbortError' ? 'psp_timeout' : 'psp_error');
+  }
+  return new TextDecoder('utf-8', { fatal: false }).decode(Buffer.concat(chunks));
 }

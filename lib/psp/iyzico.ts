@@ -91,7 +91,9 @@ export function initializeBody(request: CheckoutRequest): Record<string, unknown
   const price = formatMinorFixed(request.amount);
   const { name, surname } = buyerName(request.buyer.fullName);
   const address = `${request.buyer.city}, Türkiye`;
-  const contactName = `${name} ${surname}`.slice(0, 200);
+  // AC-13: the full name as given (a one word name stays one word); the pair only when there is none.
+  const given = (request.buyer.fullName ?? '').replace(/\s+/g, ' ').trim().slice(0, 200);
+  const contactName = given === '' ? `${name} ${surname}` : given;
   const buyer: Record<string, unknown> = {
     id: request.buyer.id,
     name,
@@ -190,7 +192,8 @@ export function createIyzicoAdapter(config: IyzicoConfig): PspAdapter {
     const pspRefundId = `iyzico:refund:${request.pspPaymentId}`;
     const facts = await paymentFacts(request.pspPaymentId, deadline);
     if (facts.refundedAmount === request.amount) return { pspRefundId, existing: true };
-    if (facts.refundedAmount > 0 || request.amount > facts.amount) throw new PspError('reconcile_mismatch');
+    // Only a full refund (security review 2026-12-15): two tries under reporting lag must not each post a part.
+    if (facts.refundedAmount > 0 || request.amount !== facts.amount) throw new PspError('reconcile_mismatch');
     if (facts.status !== 'paid') throw new PspError('psp_error');
     if (facts.transactionIds.length !== 1) throw new PspError('psp_bad_response');
 

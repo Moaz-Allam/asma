@@ -169,6 +169,9 @@ below exist, and every iyzico fact in it was read from iyzico's docs and is chec
    - a failed card and the fraud card;
    - a refund the same day (expect error `10223`, then the cancel) and a refund the next day;
    - a second refund of the same payment (must be refused) and the reporting answer after each;
+     the reporting answer must confirm the field names and values the driver reads (`refunds[].refundStatus`,
+     `refundPrice`, `paymentRefundStatus`, `cancels`, `itemTransactions[].paymentTransactionId`); until it does,
+     payments stay off (the tests only prove the driver agrees with the recorded fixtures);
    - a wrong secret key (the auth error codes, `AUTH_CODES`).
 3. **Set the checkout hold to the token's life.** If `tokenExpireTime` is longer than `checkout_hold_minutes` (15),
    the agent writes a settings migration raising it to at least that many minutes (08 AC-4 (k), 09 R-12).
