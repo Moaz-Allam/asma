@@ -133,11 +133,15 @@ export async function captureRequestError(
   }
 }
 
-/** The cron monitors the server checks in to (spec 0011-08 AC-13). Each is created by its first check in. */
+/**
+ * The cron monitors the server checks in to (spec 0011-08 AC-13). Each is created by its first check in. Since
+ * D247 the drain is called only with work waiting, so the heartbeat's liveness beat at minutes 0 and 30 carries it;
+ * a beat for an alert in between is an extra check in, which the monitor accepts.
+ */
 const MONITORS = {
-  'relay-drain': {
-    schedule: { type: 'crontab', value: '* * * * *' },
-    checkinMargin: 2,
+  'relay-heartbeat': {
+    schedule: { type: 'crontab', value: '*/30 * * * *' },
+    checkinMargin: 5,
     maxRuntime: 2,
     timezone: 'UTC',
   },

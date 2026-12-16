@@ -3,9 +3,13 @@
 Alerts: `relay_stalled` (the oldest due `outbox_events` row waited over 5 minutes), `outbox_failed` (a row ran out of
 tries; the record is its id).
 
-The relay is woken by four `pg_cron` jobs that call `public.relay_kick(task)`, which posts to Vault's `relay_url`
-with the `relay_secret` header: `relay-drain` (every minute), `relay-heartbeat` (every 5 minutes),
-`relay-reconcile-pending` (every 15 minutes), `relay-reconcile-daily` (00:00 to 01:50, every 10 minutes).
+The relay is woken by `pg_cron` jobs that call `public.relay_kick(task)`, which posts to Vault's `relay_url`
+with the `relay_secret` header: `relay-drain` and `relay-email` (every minute), `relay-heartbeat` (every 5 minutes),
+`relay-reconcile-daily` (00:00 to 01:50, every 10 minutes), `relay-retention` (03:41). Since D247 `relay_kick` posts
+only when `public.relay_has_work(task)` says the task would find something, so an idle site gets almost no calls; the
+heartbeat always posts at minutes 0 and 30 and carries the Sentry cron monitor `relay-heartbeat`. `relay-reconcile-pending`
+(every 15 minutes) runs `public.reconcile_pending()` in Postgres and kicks a drain when it queued a check.
+To see what a job would do now: `select t, public.relay_has_work(t) from unnest(array['drain','email','heartbeat']) t;`
 
 ## Check, in order
 
