@@ -68,6 +68,7 @@ export default async function LoginPage({ params, searchParams }: Props) {
                 next={safe}
                 asProvider={asProvider}
                 supportWhatsapp={regions[0]?.supportWhatsapp}
+                whatsapp={getEnv().OTP_WHATSAPP === 'on'}
                 reset={reset}
                 signOutFirst={signedIn}
               />

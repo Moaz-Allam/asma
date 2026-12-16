@@ -26,6 +26,8 @@ type Photo = {
   preview: string;
   state: 'waiting' | 'done' | 'failed';
   error?: string;
+  /** Set once the upload worked, so a retry registers the same object instead of uploading again (R19, X-6). */
+  path?: string;
 };
 
 /**
@@ -87,18 +89,29 @@ export function ReportForm({
   }
 
   async function sendPhoto(id: string, photo: Photo): Promise<Photo> {
-    const uploaded = await uploadReportPhoto(region, id, photo.file);
-    if (!uploaded.ok) return { ...photo, state: 'failed', error: t(`errors.${uploaded.code}`) };
+    let path = photo.path;
+    if (path === undefined) {
+      const uploaded = await uploadReportPhoto(region, id, photo.file);
+      if (!uploaded.ok) return { ...photo, state: 'failed', error: t(`errors.${uploaded.code}`) };
+      path = uploaded.path;
+    }
     let result: Awaited<ReturnType<typeof addReportPhotoAction>>;
     try {
-      result = await addReportPhotoAction({ reportId: id, path: uploaded.path });
+      result = await addReportPhotoAction({ reportId: id, path });
     } catch {
       result = { success: false, error: 'action_failed' };
     }
     if (!result.success) {
-      return { ...photo, state: 'failed', error: t(`errors.${result.error}` as 'errors.action_failed') };
+      // A refused file is uploaded afresh on retry; anything else retries the object already stored.
+      const keep = result.error === 'file_invalid' ? undefined : path;
+      return {
+        ...photo,
+        path: keep,
+        state: 'failed',
+        error: t(`errors.${result.error}` as 'errors.action_failed'),
+      };
     }
-    return { ...photo, state: 'done' };
+    return { ...photo, path, state: 'done' };
   }
 
   async function sendPhotos(id: string, list: Photo[]) {
