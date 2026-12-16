@@ -30,6 +30,13 @@ describe('the contact email', () => {
   );
 });
 
+describe('the characters Resend refuses (R18)', () => {
+  // The same eleven as profiles_email_plain (migration 20261230090000) and pgTAP 46.
+  it.each(['<', '>', '"', "'", ',', ';', '(', ')', '[', ']', '\\'])('refuses %s', (char) => {
+    expect(ContactEmailSchema.safeParse(`a${char}b@example.com`).success).toBe(false);
+  });
+});
+
 describe('the support link', () => {
   it('builds a wa.me link from an E.164 number', () => {
     expect(supportHref('+905550000000')).toBe('https://wa.me/905550000000');

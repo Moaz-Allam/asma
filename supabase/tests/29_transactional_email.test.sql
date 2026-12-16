@@ -809,7 +809,7 @@ SELECT ok('outbox_events_guard' < 'outbox_strip_token'::text COLLATE "C", 'D192:
 SELECT results_eq(
   $$ SELECT jobname::text, schedule::text, command::text FROM cron.job
       WHERE jobname IN ('relay-email', 'emails-reminders', 'emails-housekeeping') ORDER BY jobname COLLATE "C" $$,
-  $$ VALUES ('emails-housekeeping'::text, '17 3 * * *'::text, 'select public.emails_housekeeping()'::text),
+  $$ VALUES ('emails-housekeeping'::text, '17 * * * *'::text, 'select public.emails_housekeeping()'::text),
             ('emails-reminders', '*/15 * * * *', 'select public.queue_reminders()'),
             ('relay-email', '* * * * *', 'select public.relay_kick(''email'')') $$,
   'R-12, AC-6, R-9: the three jobs');
