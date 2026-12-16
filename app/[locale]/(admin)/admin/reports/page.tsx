@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { loadReports } from '@/lib/admin-reports';
 import { guardPage } from '@/lib/auth/session';
 import { localized } from '@/lib/catalog/localized';
-import { Link } from '@/lib/i18n/navigation';
+import { Link, redirect } from '@/lib/i18n/navigation';
+import { pastLastPage } from '@/lib/navigation/paging';
 import { REPORTS_PAGE_SIZE } from '@/lib/reports/constants';
 import { instantLabel, regionDefaultLocale } from '@/lib/requests/view';
 import { cn } from '@/lib/utils';
@@ -39,6 +40,8 @@ export default async function Page({ params, searchParams }: Props) {
   const tReasons = await getTranslations('Reports.reasons');
   const href = (value: (typeof TABS)[number], number = 1) =>
     `/admin/reports?tab=${value}${number > 1 ? `&page=${number}` : ''}`;
+  const last = pastLastPage(page, total, REPORTS_PAGE_SIZE);
+  if (last !== null) redirect({ href: href(tab, last), locale });
 
   return (
     <div className="flex flex-col gap-5">

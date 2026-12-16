@@ -14,7 +14,7 @@ import { ADMIN_REPORT_DB_CODES, NOTE_MAX, REPORT_OUTCOMES, REPORT_REASONS } from
  */
 
 const ADMIN = ['admin'] as const;
-const KNOWN: readonly string[] = ADMIN_REPORT_DB_CODES;
+const KNOWN: readonly string[] = [...ADMIN_REPORT_DB_CODES, 'photo_invalid'];
 
 const HandleInput = z
   .object({

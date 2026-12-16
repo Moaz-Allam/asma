@@ -97,6 +97,8 @@ describe('the messages a page sends to the browser (spec 0005 AC-31)', () => {
     for (const namespace of ADMIN_CLIENT_NAMESPACES) expect(everyone).not.toContain(namespace);
     const admin = Object.keys(adminClientMessages(messages));
     for (const namespace of ADMIN_CLIENT_NAMESPACES) expect(admin).toContain(namespace);
+    expect(Object.keys(clientMessages(messages).Quality as object)).not.toContain('admin');
+    expect(Object.keys(adminClientMessages(messages).Quality as object)).toContain('admin');
   });
 
   it('shows the admin only components only under the admin layout', () => {

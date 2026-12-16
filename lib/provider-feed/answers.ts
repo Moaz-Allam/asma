@@ -1,5 +1,5 @@
 import type { ApplicationQuestionType } from './constants';
-import type { ApplicationQuestion, RequestOwnApplication } from './schemas';
+import type { ApplicationQuestion, RequestOwnApplication, SnapshotQuestion } from './schemas';
 
 /**
  * Spec 0011-19b AC-3, AC-7: the application questions and the provider's own answers, in plain text for one locale.
@@ -44,9 +44,22 @@ export function ownAnswerRows(
   text: Text,
   words: { yes: string; no: string },
 ): AnswerRow[] | null {
-  if (!application?.application_answers || !application.questions_snapshot) return null;
-  const answers = application.application_answers;
-  return application.questions_snapshot.flatMap((question) => {
+  if (!application) return null;
+  return answerRows(application.application_answers, application.questions_snapshot, text, words);
+}
+
+/**
+ * Any application's answers in the snapshot's order (the rule `ownAnswerRows` applies to the caller's own). Admin's
+ * request page reads them too (R26 item 1, spec 0011-21). Null for a message application.
+ */
+export function answerRows(
+  answers: Readonly<Record<string, string | boolean>> | null | undefined,
+  snapshot: readonly SnapshotQuestion[] | null | undefined,
+  text: Text,
+  words: { yes: string; no: string },
+): AnswerRow[] | null {
+  if (!answers || !snapshot) return null;
+  return snapshot.flatMap((question) => {
     const value = answers[question.key];
     if (value === undefined) return [];
     if (question.type === 'boolean')

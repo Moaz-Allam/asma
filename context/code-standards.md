@@ -421,8 +421,7 @@ All env vars defined in `.env.local` for development, validated at startup. Neve
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `lib/db/client.ts` | No |
 | `SUPABASE_SERVICE_ROLE_KEY` | `lib/db/admin.ts` | **Yes** |
 | `SUPABASE_DB_POOL_URL` | server data access; **optional until a direct Postgres consumer exists** (D38), shape validated when present | **Yes** |
-| `IYZICO_API_KEY` / `IYZICO_SECRET_KEY` | `lib/psp/iyzico/*` | **Yes** |
-| `IYZICO_WEBHOOK_SECRET` | `app/api/webhooks/psp` | **Yes** |
+| `IYZICO_API_KEY` / `IYZICO_SECRET_KEY` | `lib/psp/iyzico/*` (the secret key also signs webhooks; no separate webhook secret, removed in 21) | **Yes** |
 | `IYZICO_BASE_URL` | `lib/psp/iyzico/*` | No |
 | `PAYTABS_PROFILE_ID` / `PAYTABS_SERVER_KEY` | KSA, deferred (D22, Q7) | **Yes** |
 | `PAYTABS_WEBHOOK_SECRET` | KSA, deferred (D22, Q7) | **Yes** |

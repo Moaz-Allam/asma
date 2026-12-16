@@ -1982,6 +1982,8 @@
     "closed": "Kapandı",
     "applications": "Seçimler ve başvurular",
     "current": "mevcut seçim",
+    "answerYes": "Evet",
+    "answerNo": "Hayır",
     "none": "Yok",
     "fees": "Ücretler",
     "kind": {
@@ -2382,6 +2384,7 @@
       "provider_not_approved": "Hizmet veren etkin değil, bu yüzden iş yeniden çalışmaya dönemez.",
       "validation_failed": "Lütfen 10 ile 500 karakter arası bir not yazın.",
       "file_missing": "Fotoğraf dosyası eksik.",
+      "photo_invalid": "Bu fotoğraf gerçek bir görsel değil, bu yüzden gösterilmiyor. Raporu bir notla kapatın.",
       "confirm_settings_invalid": "Onay süresi ayarı bozuk. Önce ayarlardan düzeltin.",
       "reason_required": "Lütfen 10 ile 500 karakter arası bir not yazın.",
       "action_failed": "Bir şeyler ters gitti. Lütfen tekrar deneyin."

@@ -76,15 +76,21 @@ export function clientMessages(messages: AbstractIntlMessages): AbstractIntlMess
     const value = messages[namespace];
     if (value !== undefined) picked[namespace] = value;
   }
+  // R25 (4): `Quality.admin` is admin's dialog copy; every other page gets `Quality` without it.
+  const quality = picked.Quality;
+  if (typeof quality === 'object' && 'admin' in quality) {
+    picked.Quality = Object.fromEntries(Object.entries(quality).filter(([key]) => key !== 'admin'));
+  }
   if (typeof landing === 'object') {
     picked.Landing = Object.fromEntries(CLIENT_LANDING_KEYS.map((key) => [key, landing[key] ?? '']));
   }
   return picked;
 }
 
-/** The admin layout's set: everything above plus `ADMIN_CLIENT_NAMESPACES`. */
+/** The admin layout's set: everything above, `Quality` whole, plus `ADMIN_CLIENT_NAMESPACES`. */
 export function adminClientMessages(messages: AbstractIntlMessages): AbstractIntlMessages {
   const picked = clientMessages(messages);
+  if (messages.Quality !== undefined) picked.Quality = messages.Quality;
   for (const namespace of ADMIN_CLIENT_NAMESPACES) {
     const value = messages[namespace];
     if (value !== undefined) picked[namespace] = value;

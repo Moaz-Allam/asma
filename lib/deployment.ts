@@ -119,6 +119,35 @@ function isEmailSender(value: string): boolean {
   return new RegExp(`^(?:${address}|[^<>"\\r\\n]{1,64} <${address}>)$`).test(value) && value.length <= 254;
 }
 
+/** A Supabase project ref: 20 lowercase letters (the first label of `<ref>.supabase.co`). */
+export function isSupabaseRef(value: string): boolean {
+  return /^[a-z]{20}$/.test(value);
+}
+
+/** The project ref a Supabase URL points at, or null for anything else (the local stack, a custom domain). */
+export function supabaseRefOf(url: string): string | null {
+  try {
+    const { protocol, hostname } = new URL(url);
+    const match = /^([a-z]{20})\.supabase\.co$/.exec(hostname);
+    return protocol === 'https:' && match ? (match[1] ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Spec 0011-21 AC-2: production never runs on the staging project, and a preview never on the production project.
+ * The refs are names, not secrets (`SUPABASE_STAGING_REF`, `SUPABASE_PRODUCTION_REF`), set at S34; while either is
+ * unset its half of the rule is off, so the shared pre launch project (R4) keeps working until staging exists.
+ */
+function supabaseUrlAllowed(value: string, env: DeploymentEnv): boolean {
+  const ref = supabaseRefOf(value);
+  const vercelEnv = read(env, 'VERCEL_ENV');
+  if (vercelEnv === 'production') return ref === null || ref !== read(env, 'SUPABASE_STAGING_REF');
+  if (vercelEnv === 'preview') return ref === null || ref !== read(env, 'SUPABASE_PRODUCTION_REF');
+  return true;
+}
+
 /**
  * Each key joins this list in the task that adds its door (spec 0004 build plan), so a preview never
  * demands a key whose code does not exist yet.
@@ -249,6 +278,34 @@ const REQUIREMENTS: readonly Requirement[] = [
     when: withResend,
     expected: 'the sender on the verified domain, such as Aldebyani <no-reply@domain> (owner steps S4, S43)',
     valid: isEmailSender,
+  },
+  // Spec 0011-21 AC-2: the Supabase project by deployment. Both refs optional until S34 (see supabaseUrlAllowed).
+  {
+    name: 'SUPABASE_STAGING_REF',
+    phases: ['build', 'runtime'],
+    vercelOnly: false,
+    optional: true,
+    expected: 'the staging project ref, 20 lowercase letters (owner step S34)',
+    valid: isSupabaseRef,
+  },
+  {
+    name: 'SUPABASE_PRODUCTION_REF',
+    phases: ['build', 'runtime'],
+    vercelOnly: false,
+    optional: true,
+    expected:
+      'the production project ref, 20 lowercase letters, never equal to the staging ref (owner step S34)',
+    valid: (value, env) => isSupabaseRef(value) && value !== read(env, 'SUPABASE_STAGING_REF'),
+  },
+  {
+    name: 'NEXT_PUBLIC_SUPABASE_URL',
+    phases: ['build', 'runtime'],
+    vercelOnly: true,
+    optional: true,
+    expected:
+      'on production never the staging project (SUPABASE_STAGING_REF), on a preview never the production project ' +
+      '(SUPABASE_PRODUCTION_REF); spec 0011-21 AC-2',
+    valid: supabaseUrlAllowed,
   },
   {
     // The fake driver's file is the e2e wrapper's, on a developer's machine; a Vercel deployment never has one.

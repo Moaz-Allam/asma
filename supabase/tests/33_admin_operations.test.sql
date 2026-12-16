@@ -16,7 +16,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(116);
+SELECT plan(117);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -529,6 +529,9 @@ SELECT is((SELECT (j ->> 'from') || ' ' || (j ->> 'to')
 SELECT pg_temp.as_user('ad');
 SELECT is((SELECT array_agg(DISTINCT x -> 'selected') FROM jsonb_array_elements(public.admin_request_detail(pg_temp.r(30)) -> 'applications') x),
   ARRAY['false'::jsonb], 'admin_request_detail: an OPEN request''s applications are not selected (false, not null)');
+SELECT is((SELECT array_agg(DISTINCT x ->> 'message') FROM jsonb_array_elements(public.admin_request_detail(pg_temp.r(30)) -> 'applications') x),
+  ARRAY['An offer for the admin tests, long enough to pass.'],
+  'R26 (1), spec 0011-21: admin reads each application''s message on the request page');
 
 -- ══ Grants and attributes ════════════════════════════════════════════════════
 SELECT results_eq(

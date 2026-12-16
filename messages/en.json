@@ -1982,6 +1982,8 @@
     "closed": "Closed",
     "applications": "Picks and applications",
     "current": "current pick",
+    "answerYes": "Yes",
+    "answerNo": "No",
     "none": "None",
     "fees": "Fees",
     "kind": {
@@ -2382,6 +2384,7 @@
       "provider_not_approved": "The provider is not active, so the job can not go back to work.",
       "validation_failed": "Please write a note of 10 to 500 characters.",
       "file_missing": "The photo file is missing.",
+      "photo_invalid": "This photo is not a real image, so it is not shown. Close the report with a note.",
       "confirm_settings_invalid": "The confirm window setting is broken. Fix it in the settings first.",
       "reason_required": "Please write a note of 10 to 500 characters.",
       "action_failed": "Something went wrong. Please try again."
