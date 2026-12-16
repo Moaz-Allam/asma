@@ -101,7 +101,10 @@ test('switching language sends locale_changed and the next pageview', async ({
     .poll(() => telemetry.posthog.some((e) => e.event === '$pageview'), { timeout: 20_000 })
     .toBe(true);
 
-  await page.locator(`nav button[lang="${to}"]`).click();
+  // The language lives in the header menu since the footer dropped it (D235).
+  const nav = JSON.parse(readFileSync(`messages/${from}.json`, 'utf8')).Nav as { openMenu: string };
+  await page.getByRole('button', { name: nav.openMenu }).click();
+  await page.getByRole('dialog').locator(`nav button[lang="${to}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/${to}$`));
   await expect
     .poll(() => telemetry.posthog.find((e) => e.event === 'locale_changed'), { timeout: 20_000 })

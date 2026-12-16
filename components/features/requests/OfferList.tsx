@@ -181,7 +181,12 @@ export function OfferList({
           <li>{t('offers.confirmContact')}</li>
         </ul>
         {needsTick && agreementVersion ? (
-          <AgreementCheckbox version={agreementVersion} checked={accepted} onCheckedChange={setAccepted} />
+          <AgreementCheckbox
+            version={agreementVersion}
+            payer="customer"
+            checked={accepted}
+            onCheckedChange={setAccepted}
+          />
         ) : null}
         {emailNudge ? <EmailNudge text={t('emailBanner.text')} linkLabel={t('emailBanner.link')} /> : null}
       </ConfirmDialog>

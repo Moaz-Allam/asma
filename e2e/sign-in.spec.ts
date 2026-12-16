@@ -283,10 +283,13 @@ test('a private page with no session goes to the login', async ({ page }, testIn
   await expect(page).toHaveURL(new RegExp(`/${locale}/login\\?next=%2Frequests%2Fnew$`));
 });
 
-test('the terms and privacy pages exist and say noindex', async ({ page }, testInfo) => {
+test('the legal and company pages exist and say noindex off production', async ({ page }, testInfo) => {
   const locale = testInfo.project.name;
-  for (const path of ['terms', 'privacy']) {
-    await page.goto(`/${locale}/${path}`);
+  // D235: every page iyzico asks a merchant site for, each linked from the footer.
+  for (const path of ['about', 'contact', 'terms', 'privacy', 'distance-sales', 'refunds']) {
+    await page.goto(`/${locale}`);
+    await page.getByRole('contentinfo').locator(`a[href="/${locale}/${path}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/${locale}/${path}$`));
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await axe(page);

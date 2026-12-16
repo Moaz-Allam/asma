@@ -16,11 +16,14 @@ import { Link } from '@/lib/i18n/navigation';
  */
 export function AgreementCheckbox({
   version,
+  payer,
   checked,
   onCheckedChange,
   showError = false,
 }: {
   version: string;
+  /** The customer also accepts the distance sales contract (a consumer contract); a provider does not (D235). */
+  payer: 'customer' | 'provider';
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   showError?: boolean;
@@ -42,7 +45,7 @@ export function AgreementCheckbox({
           onCheckedChange={(value) => onCheckedChange(value === true)}
         />
         <Label htmlFor={id} className="text-body-s font-medium text-text-primary">
-          {t.rich('checkbox', {
+          {t.rich(payer === 'customer' ? 'checkbox' : 'checkboxProvider', {
             agreement: (chunks) => (
               <Link
                 href={`/agreement/${encodeURIComponent(version)}`}
@@ -55,6 +58,12 @@ export function AgreementCheckbox({
             ),
             terms: (chunks) => (
               <Link href="/terms" target="_blank" rel="noopener noreferrer" className={link}>
+                {chunks}
+              </Link>
+            ),
+            // D235: the distance sales contract and its preliminary information, accepted before each payment.
+            sales: (chunks) => (
+              <Link href="/distance-sales" target="_blank" rel="noopener noreferrer" className={link}>
                 {chunks}
               </Link>
             ),
