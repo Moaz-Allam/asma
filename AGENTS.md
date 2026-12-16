@@ -147,6 +147,8 @@ Product brief: `docs/brief/` (not imported yet, owner step S12). Until then the 
   `/admin/security`; admin power needs an `aal2` token), runbooks in `docs/runbooks/`, carry overs. Migration
   `20261210090000_launch_hardening` pushed before the one admin enrolled (D244). Owed: restore drill, load script, retention
   jobs, staging (S34). Real calls on production recorded in the `verify.md` files (PR #98).
+- 2026-12-16 · **#81 merged** (`d2e573b`) and **21 retention merged** (PR #101, `49312b8`, D246): the daily `retention` relay
+  task, migration `20270101090000_retention_jobs` pushed; pgTAP 50 closes R20; `scripts/load.mjs` waits for staging (S34).
 
 ## Stack (pinned exactly)
 
