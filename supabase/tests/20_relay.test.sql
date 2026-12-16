@@ -158,16 +158,16 @@ SELECT is(pg_temp.err($$ SELECT public.relay_kick('payout') $$), 'validation_fai
 
 SELECT vault.create_secret('https://relay.example.test/api/relay', 'relay_url');
 SELECT vault.create_secret('relay-test-secret', 'relay_secret');
-CREATE TEMP TABLE k1 AS SELECT public.relay_kick('heartbeat') AS id;
+CREATE TEMP TABLE k1 AS SELECT public.relay_kick('drain') AS id;
 SELECT ok((SELECT id FROM k1) IS NOT NULL, 'AC-6: with both secrets the kick is queued in pg_net');
 SELECT results_eq(
   $$ SELECT q.url, convert_from(q.body, 'UTF8')::jsonb, q.headers ->> 'x-relay-secret', q.timeout_milliseconds
        FROM net.http_request_queue q WHERE q.id = (SELECT id FROM k1) $$,
-  $$ VALUES ('https://relay.example.test/api/relay'::text, '{"task": "heartbeat"}'::jsonb, 'relay-test-secret'::text, 10000) $$,
+  $$ VALUES ('https://relay.example.test/api/relay'::text, '{"task": "drain"}'::jsonb, 'relay-test-secret'::text, 10000) $$,
   'AC-6, R-7: the kick posts {task} with the secret header and a 10 second timeout');
 CREATE TEMP TABLE a1b AS SELECT public.start_checkout(pg_temp.fee(2), 'tr', NULL) AS id;
-SELECT ok(EXISTS (SELECT 1 FROM net.http_request_queue q WHERE convert_from(q.body, 'UTF8')::jsonb = '{"task": "drain"}'),
-  'AC-6: start_checkout kicks a drain');
+SELECT ok((SELECT count(*) FROM net.http_request_queue q WHERE convert_from(q.body, 'UTF8')::jsonb = '{"task": "drain"}') >= 2,
+  'AC-6: start_checkout kicks a drain (its own row is work, D247)');
 SELECT vault.update_secret((SELECT id FROM vault.secrets WHERE name = 'relay_url'), 'http://relay.example.test/api/relay');
 SELECT is(public.relay_kick('drain'), NULL, 'AC-6: a relay URL that is not https is never called');
 DELETE FROM vault.secrets WHERE name IN ('relay_url', 'relay_secret');
@@ -178,9 +178,9 @@ SELECT results_eq(
             ('relay-email', '* * * * *', 'select public.relay_kick(''email'')'),
             ('relay-heartbeat', '*/5 * * * *', 'select public.relay_kick(''heartbeat'')'),
             ('relay-reconcile-daily', '*/10 0-1 * * *', 'select public.relay_kick(''reconcile_daily'')'),
-            ('relay-reconcile-pending', '*/15 * * * *', 'select public.relay_kick(''reconcile_pending'')'),
+            ('relay-reconcile-pending', '*/15 * * * *', 'select public.reconcile_pending()'),
             ('relay-retention', '41 3 * * *', 'select public.relay_kick(''retention'')') $$,
-  'AC-6, R-11: the four schedules, 13''s email lane (spec 0011-13 R-12) and 21''s retention (spec 0011-21 AC-6)');
+  'AC-6, R-11: the four schedules (reconcile_pending in Postgres since D247), 13''s email lane and 21''s retention');
 
 -- ══ AC-20, R-4, R-8: checkout_context ══════════════════════════════════════════
 SELECT is(public.checkout_context((SELECT id FROM a1)) - 'attempt_age_seconds',

@@ -63,14 +63,7 @@ export async function runTask(task: RelayTask): Promise<void> {
   const db = relayDb();
   try {
     if (task === 'drain') {
-      const id = checkIn('relay-drain', 'in_progress');
-      try {
-        await runDrain({ db, psp: relayPsp(db), worker: workerName() });
-        checkIn('relay-drain', 'ok', id);
-      } catch (error) {
-        checkIn('relay-drain', 'error', id);
-        throw error;
-      }
+      await runDrain({ db, psp: relayPsp(db), worker: workerName() });
     } else if (task === 'reconcile_pending') {
       await reconcilePending(db);
     } else if (task === 'reconcile_daily') {
@@ -80,7 +73,16 @@ export async function runTask(task: RelayTask): Promise<void> {
     } else if (task === 'retention') {
       await runRetention(db);
     } else {
-      await heartbeat(db);
+      // Since D247 relay_kick calls only with work waiting; the heartbeat's liveness beat (minutes 0 and 30)
+      // is the one call that always comes, so it carries the cron check in.
+      const id = checkIn('relay-heartbeat', 'in_progress');
+      try {
+        await heartbeat(db);
+        checkIn('relay-heartbeat', 'ok', id);
+      } catch (error) {
+        checkIn('relay-heartbeat', 'error', id);
+        throw error;
+      }
     }
   } catch {
     log.error('relay_task_failed');
