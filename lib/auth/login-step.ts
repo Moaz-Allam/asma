@@ -40,6 +40,23 @@ export function parseLoginStep(raw: string | null, now = Date.now()): LoginStep 
   }
 }
 
+/**
+ * How the last code went, as far as the form may use it: WhatsApp only while `OTP_WHATSAPP` is on, so a step saved
+ * before the owner switched it off resends by SMS (security review 2026-12-16).
+ */
+export function lastCodeChannel(whatsappOn: boolean, step: LoginStep | null): CodeChannel {
+  return whatsappOn && step?.channel === 'whatsapp' ? 'whatsapp' : 'sms';
+}
+
+/**
+ * Whether a failed send offers the same number by SMS: only when WhatsApp itself could not deliver. Limits and
+ * `phone_not_supported` (our own region hook) would refuse SMS the same way and spend a bot check token
+ * (reviews 2026-12-16).
+ */
+export function offersSmsFallback(channel: CodeChannel, error: string): boolean {
+  return channel === 'whatsapp' && error === 'send_failed';
+}
+
 export function saveLoginStep(step: LoginStep): void {
   try {
     sessionStorage.setItem(LOGIN_STEP_KEY, JSON.stringify(step));

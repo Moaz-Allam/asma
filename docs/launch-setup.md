@@ -105,6 +105,24 @@ Supabase Auth calls Twilio itself. The app never holds a Twilio key.
 8. **Test.** Sign in on the preview with your own Turkish number. The agent runs spec 0005's real calls after you say
    S22 is done.
 
+
+### 4a. WhatsApp codes (S48, D236)
+
+Codes can go by WhatsApp first, with SMS one tap away. The app switch is `OTP_WHATSAPP` on Vercel (unset means off).
+It only changes the sign in form: the real switch is the WhatsApp channel in the Twilio Verify service, so that is
+the one to turn off in an emergency.
+
+1. **Decide the recycled number risk first.** A WhatsApp code proves someone has WhatsApp on the number, not the SIM.
+   A previous owner of a recycled number whose WhatsApp still works could sign in to the new owner's account. Either
+   accept it once email is on (S43: the password change notice mails the account), or keep WhatsApp off.
+2. **Meta and Twilio.** The client's Meta Business Portfolio, then a WhatsApp sender attached to the Verify service.
+   Keep Verify's WhatsApp channel off until step 4 passes.
+3. **Limits.** Geo permissions Turkey only (Saudi Arabia with KSA) for both channels, Fraud Guard on, and a usage
+   alert that covers both.
+4. **Check on a preview** with a real Turkish phone: a WhatsApp code arrives and signs in; a failed WhatsApp send can
+   fall back to SMS straight away; the Auth logs count WhatsApp sends in the per phone limits.
+5. **Switch on.** Set `OTP_WHATSAPP=on` for Production and redeploy.
+
 ## 5. Cloudflare Turnstile (S9)
 
 1. In Cloudflare, open Turnstile and choose Add widget. Name it `Aldebyani login`, mode **Managed**.
