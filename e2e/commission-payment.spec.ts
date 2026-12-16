@@ -231,6 +231,9 @@ async function chooseAndReturn(page: Page, locale: string, outcome: string, atte
   await expect(page.getByRole('status')).toBeVisible();
   await page.getByRole('button', { name: m(locale, 'DevFakeCheckout.returnToShop') }).click();
   await expect(page).toHaveURL(new RegExp(`/${locale}/pay/${attempt}/return$`), { timeout: 20_000 });
+  // D234: the return page keeps iyzico's secure panel and its required logo band, in every locale.
+  await expect(page.getByRole('heading', { name: m(locale, 'Payment.brand.secureTitle') })).toBeVisible();
+  await expect(page.getByRole('img', { name: m(locale, 'Payment.brand.logosAlt') })).toBeVisible();
 }
 
 /** Wake the relay until the return page shows the title (the page polls every 2 seconds). */
