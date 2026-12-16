@@ -228,7 +228,7 @@ AGENTS.md skills  →  MCP server docs  →  this file  →  official docs  → 
 | --- | --- |
 | Supabase (browser) | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
 | Supabase (server) | `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_DB_POOL_URL` |
-| PSP — Turkey | `IYZICO_BASE_URL`, `IYZICO_API_KEY`, `IYZICO_SECRET_KEY`, `IYZICO_WEBHOOK_SECRET` |
+| PSP — Turkey | `IYZICO_BASE_URL`, `IYZICO_API_KEY`, `IYZICO_SECRET_KEY` (it also signs the webhooks; no separate webhook secret, R27) |
 | PSP — Saudi | `PAYTABS_BASE_URL`, `PAYTABS_PROFILE_ID`, `PAYTABS_SERVER_KEY`, `PAYTABS_WEBHOOK_SECRET` |
 | OTP channel | `OTP_CHANNEL`, `SMS_API_KEY` |
 | Notifications | `WHATSAPP_API_KEY`, `EMAIL_API_KEY` |
