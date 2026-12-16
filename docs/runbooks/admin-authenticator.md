@@ -52,6 +52,10 @@ the factor table. Step 2 stops the refresh, so the window ends with the token.
 
 ## Adding or removing an admin
 
+Auth needs an email on the sign in record to enrol an app, and admins sign in by phone. `promote_to_admin` gives
+each admin `admin-<phone digits>@aldebyani.invalid`, an address that is never confirmed and receives nothing (D243).
+Never set an admin's auth email to null by hand: their app could not be enrolled again.
+
 - Add: `select public.promote_to_admin('+90…');` as the owner in the SQL editor; they enrol on their next sign in.
 - Remove: there is no demotion function yet (a follow up). Until there is, ask before changing `profiles.role` by
   hand, then remove their factors as above.

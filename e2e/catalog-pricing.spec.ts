@@ -7,7 +7,7 @@ import type { Browser, Page } from '@playwright/test';
 
 import { formatMoney } from '../lib/format/money';
 import { expect, test } from './fixtures';
-import { onboard, signIn } from './auth';
+import { onboard, passAdminSecondStep, signIn } from './auth';
 import { testE164, testPhone, type NUMBER } from './numbers';
 
 /**
@@ -99,7 +99,9 @@ async function newAdmin(browser: Browser, locale: string, test: keyof typeof NUM
   sql(`select public.promote_to_admin('${testE164(locale, test)}')`);
   await context.clearCookies();
   await signIn(page, locale, testPhone(locale, test));
-  await expect(page).toHaveURL(new RegExp(`/${locale}/admin$`), { timeout: 20_000 });
+  // Spec 0011-21 AC-1: the console opens after the authenticator code.
+  await expect(page).toHaveURL(new RegExp(`/${locale}/admin/security$`), { timeout: 20_000 });
+  await passAdminSecondStep(page, testPhone(locale, test));
   return page;
 }
 

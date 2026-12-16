@@ -287,3 +287,60 @@ $$;
 
 revoke all on function public.admin_request_detail(uuid) from public, anon, authenticated, service_role;
 grant execute on function public.admin_request_detail(uuid) to authenticated;
+
+-- ═══════════════════════════════════════════════════════════════════════════
+-- 7. AC-1, D243: an admin's sign in record carries an email address that can receive nothing. Supabase Auth names a
+--    TOTP key after the user's email (`AccountName: user.GetEmail()` in its enrolment) and refuses to enrol a user
+--    with none, and our admins sign in by phone. `admin-<phone digits>@aldebyani.invalid` (RFC 2606 reserves
+--    `.invalid`) is never confirmed, so it signs nobody in and no mail reaches it; the contact email stays in
+--    profiles. promote_to_admin sets it; the admins already promoted get it here.
+-- ═══════════════════════════════════════════════════════════════════════════
+
+create or replace function public.admin_auth_email(p_phone text)
+  returns text
+  language sql
+  immutable
+  set search_path = ''
+as $$
+  select 'admin-' || regexp_replace(p_phone, '[^0-9]', '', 'g') || '@aldebyani.invalid'
+$$;
+
+comment on function public.admin_auth_email(text) is
+  'Spec 0011-21 AC-1, D243: the unreachable auth email an admin needs for an authenticator app (Auth names the TOTP key after it).';
+revoke all on function public.admin_auth_email(text) from public, anon, authenticated, service_role;
+
+create or replace function public.promote_to_admin(p_phone text)
+  returns void
+  language plpgsql
+  security definer
+  set search_path = ''
+as $$
+declare
+  v_profile public.profiles%rowtype;
+begin
+  select * into v_profile from public.profiles where phone = p_phone;
+  if not found then
+    raise exception 'no_profile';
+  end if;
+
+  update public.profiles set role = 'admin' where id = v_profile.id;
+
+  update auth.users
+     set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role": "admin"}'::jsonb,
+         email = coalesce(nullif(email, ''), public.admin_auth_email(v_profile.phone))
+   where id = v_profile.id;
+
+  insert into public.audit_log (actor_id, action, entity_type, entity_id, region, old_value, new_value)
+  values (auth.uid(), 'account.promoted', 'profile', v_profile.id::text, v_profile.region,
+          jsonb_build_object('role', v_profile.role), '{"role": "admin"}'::jsonb);
+end;
+$$;
+
+revoke all on function public.promote_to_admin(text) from public, anon, authenticated, service_role;
+
+update auth.users u
+   set email = public.admin_auth_email(p.phone)
+  from public.profiles p
+ where p.id = u.id
+   and p.role = 'admin'
+   and coalesce(u.email, '') = '';

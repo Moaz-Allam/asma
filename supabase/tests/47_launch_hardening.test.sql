@@ -10,7 +10,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(28);
+SELECT plan(31);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -184,6 +184,14 @@ SELECT is(pg_temp.call_as('c1', 'aal2', 'SELECT public.admin_address_views_last_
 SELECT has_index('public', 'ledger_entries', 'ledger_entries_created_idx', 'ledger_entries(created_at) is indexed (R21 I-3)');
 SELECT has_index('public', 'applications', 'applications_provider_region_idx',
                  'applications(provider_id, region) covers its foreign key');
+
+-- ── 6. An admin's auth email, for the authenticator app (D243) ─────────────
+-- Last: it makes c1 an admin.
+SELECT lives_ok($$ SELECT public.promote_to_admin('+905559470001') $$, 'promote_to_admin runs on a phone only user');
+SELECT is((SELECT email FROM auth.users WHERE id = pg_temp.u('c1')), 'admin-905559470001@aldebyani.invalid',
+          'a promoted admin gets the unreachable auth email Auth needs to enrol an app');
+SELECT is((SELECT email_confirmed_at FROM auth.users WHERE id = pg_temp.u('c1')), NULL,
+          'the address is never confirmed, so it signs nobody in');
 
 SELECT * FROM finish();
 ROLLBACK;
