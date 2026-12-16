@@ -111,7 +111,7 @@ export async function CompanyDetails() {
                 <a href={`mailto:${value}`} className="text-link underline underline-offset-4" dir="ltr">
                   {value}
                 </a>
-              ) : field === 'phone' ? (
+              ) : field === 'phone' || field === 'registeredPhone' ? (
                 <a
                   href={`tel:${value.replace(/\s/g, '')}`}
                   className="text-link underline underline-offset-4"

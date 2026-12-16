@@ -389,7 +389,8 @@
       "address": "Head office address",
       "kep": "KEP address",
       "email": "Email",
-      "phone": "Phone"
+      "phone": "Phone",
+      "registeredPhone": "Registered phone"
     },
     "contactWhatsapp": "WhatsApp support",
     "translationNote": "This is a translation. The Turkish text is the binding version.",
