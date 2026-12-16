@@ -57,7 +57,9 @@ export type LogEvent =
   | 'agreement_render_failed'
   | 'agreement_upload_failed'
   | 'agreement_attachment_failed'
-  | 'agreement_link_failed';
+  | 'agreement_link_failed'
+  // Spec 0011-21 AC-6: the daily retention run. Counts only, in code; never an id or a path.
+  | 'retention_done';
 
 /** The only ids a record may carry: internal ids, never personal data. */
 export type LogIds = {

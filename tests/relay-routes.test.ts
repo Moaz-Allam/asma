@@ -83,11 +83,11 @@ describe('/api/relay (AC-5, R-7)', () => {
     expect(mocks.runTask).not.toHaveBeenCalled();
   });
 
-  it('knows exactly the five tasks (spec 0011-13 R-12 adds email)', () => {
+  it('knows exactly the six tasks (spec 0011-13 R-12 adds email, 0011-21 AC-6 retention)', () => {
     const enc = (task: string) => new TextEncoder().encode(JSON.stringify({ task }));
-    for (const task of ['drain', 'reconcile_pending', 'reconcile_daily', 'heartbeat', 'email'])
+    for (const task of ['drain', 'reconcile_pending', 'reconcile_daily', 'heartbeat', 'email', 'retention'])
       expect(parseTask(enc(task))).toBe(task);
-    expect(parseTask(enc('retention'))).toBeNull();
+    expect(parseTask(enc('wipe'))).toBeNull();
   });
 });
 

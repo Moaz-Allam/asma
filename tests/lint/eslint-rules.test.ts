@@ -686,6 +686,28 @@ const CASES: Array<{ name: string; file: string; code: string; rule: string; fir
     rule: 'no-restricted-imports',
     fires: false,
   },
+  // ── Spec 0011-21 AC-6: the retention removers belong to the relay. ──
+  {
+    name: 'a Server Action importing the retention storage remover',
+    file: 'actions/account.ts',
+    code: "import { removeRetained } from '@/lib/storage/retention';\nexport const r = removeRetained;\n",
+    rule: 'no-restricted-imports',
+    fires: true,
+  },
+  {
+    name: 'an admin module importing the Auth user delete lazily',
+    file: 'lib/admin-requests/service.ts',
+    code: "export const load = () => import('@/lib/auth/admin-users');\n",
+    rule: 'no-restricted-syntax',
+    fires: true,
+  },
+  {
+    name: 'the relay imports the retention removers',
+    file: 'lib/relay/retention.ts',
+    code: "import { deleteAuthUser } from '@/lib/auth/admin-users';\nimport { removeRetained } from '@/lib/storage/retention';\nexport const x = [deleteAuthUser, removeRetained];\n",
+    rule: 'no-restricted-imports',
+    fires: false,
+  },
   // ── Spec 0011-13 AC-1: the email door. ──
   {
     name: 'a Server Action importing the email door',

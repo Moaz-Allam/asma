@@ -15,6 +15,7 @@ import { runEmail } from './email';
 import { heartbeat } from './heartbeat';
 import { relayPsp } from './psp';
 import { reconcileDaily, reconcilePending } from './reconcile';
+import { runRetention } from './retention';
 
 /**
  * `/api/relay` (spec 0011-08 AC-5, R-7): who may wake the relay, and what each task does. The route checks the
@@ -22,7 +23,15 @@ import { reconcileDaily, reconcilePending } from './reconcile';
  */
 
 // Spec 0011-13 R-12: `email` drains the mail lane (cron relay-email, every minute).
-export const RELAY_TASKS = ['drain', 'reconcile_pending', 'reconcile_daily', 'heartbeat', 'email'] as const;
+// Spec 0011-21 AC-6: `retention` removes what has outlived its period (cron relay-retention, daily).
+export const RELAY_TASKS = [
+  'drain',
+  'reconcile_pending',
+  'reconcile_daily',
+  'heartbeat',
+  'email',
+  'retention',
+] as const;
 export type RelayTask = (typeof RELAY_TASKS)[number];
 export const RELAY_BODY_LIMIT_BYTES = 1024;
 export const RELAY_SECRET_HEADER = 'x-relay-secret';
@@ -68,6 +77,8 @@ export async function runTask(task: RelayTask): Promise<void> {
       await reconcileDaily(db, relayPsp(db));
     } else if (task === 'email') {
       await runEmail({ db, driver: createEmailDriver(), worker: workerName(), origin: appOrigin() });
+    } else if (task === 'retention') {
+      await runRetention(db);
     } else {
       await heartbeat(db);
     }

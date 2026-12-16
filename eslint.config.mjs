@@ -43,8 +43,9 @@ const mapsMessage =
   'The map packages are imported only in lib/maps/ (spec 0011-20b AC-10). Use AddressMap, forwardGeocode or ' +
   'reverseGeocode.';
 const agreementFilesMessage =
-  'lib/storage/agreements and lib/agreements/render belong to the relay (spec 0011-20 AC-6): pages and actions ' +
-  'read agreements through lib/agreements and lib/admin-agreements.';
+  'lib/storage/agreements, lib/agreements/render, lib/storage/retention and lib/auth/admin-users belong to the relay ' +
+  '(spec 0011-20 AC-6, 0011-21 AC-6): pages and actions read agreements through lib/agreements and ' +
+  'lib/admin-agreements, and never remove users or files for retention.';
 
 /**
  * Builds the import restrictions, minus whatever the door being configured may use.
@@ -97,7 +98,12 @@ function restrictedImports({
   if (!maps) patterns.push({ regex: '^(maplibre-gl|@maptiler/)', message: mapsMessage });
   if (!agreementFiles) {
     patterns.push({
-      group: ['@/lib/storage/agreements', '@/lib/agreements/render'],
+      group: [
+        '@/lib/storage/agreements',
+        '@/lib/agreements/render',
+        '@/lib/storage/retention',
+        '@/lib/auth/admin-users',
+      ],
       message: agreementFilesMessage,
     });
   }
@@ -153,7 +159,10 @@ function restrictedModules({
   if (!email) modules.push(['^@.lib.email(.|$)', emailImportMessage]);
   if (!maps) modules.push(['^(maplibre-gl|@maptiler.)', mapsMessage]);
   if (!agreementFiles) {
-    modules.push(['^@.lib.(storage.agreements|agreements.render)$', agreementFilesMessage]);
+    modules.push([
+      '^@.lib.(storage.agreements|agreements.render|storage.retention|auth.admin-users)$',
+      agreementFilesMessage,
+    ]);
   }
   if (!admin) {
     modules.push([
