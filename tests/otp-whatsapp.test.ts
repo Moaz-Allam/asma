@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { parseLoginStep } from '@/lib/auth/login-step';
+import { lastCodeChannel, offersSmsFallback, parseLoginStep } from '@/lib/auth/login-step';
 import { parseEnv } from '@/lib/env';
 
 /** D236: sign in codes by WhatsApp first, SMS as the fallback, behind OTP_WHATSAPP. */
@@ -84,6 +84,29 @@ describe('the saved step keeps the channel (D236)', () => {
         now,
       ),
     ).toEqual({ phone: '+905551234567', sentAt: now, reset: true, channel: 'whatsapp' });
+  });
+});
+
+describe('the form may only use WhatsApp while the flag is on (reviews 2026-12-16)', () => {
+  const step = { phone: '+905551234567', sentAt: 1, channel: 'whatsapp' as const };
+
+  it('resends the way the last code went while the flag is on', () => {
+    expect(lastCodeChannel(true, step)).toBe('whatsapp');
+    expect(lastCodeChannel(true, { phone: step.phone, sentAt: 1 })).toBe('sms');
+    expect(lastCodeChannel(true, null)).toBe('sms');
+  });
+
+  it('sends every code by SMS with the flag off, even after a saved WhatsApp step', () => {
+    expect(lastCodeChannel(false, step)).toBe('sms');
+    expect(lastCodeChannel(false, null)).toBe('sms');
+  });
+
+  it('offers SMS only when WhatsApp itself failed to deliver', () => {
+    expect(offersSmsFallback('whatsapp', 'send_failed')).toBe(true);
+    for (const error of ['phone_not_supported', 'limit_phone', 'limit_sends', 'bot_check']) {
+      expect(offersSmsFallback('whatsapp', error)).toBe(false);
+    }
+    expect(offersSmsFallback('sms', 'send_failed')).toBe(false);
   });
 });
 
