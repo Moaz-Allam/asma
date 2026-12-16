@@ -132,7 +132,8 @@ test('a provider is reviewed, rejected, fixed and approved, then a replaced docu
   browser,
   telemetry,
 }, testInfo) => {
-  test.setTimeout(300_000);
+  // Spec 0011-21 AC-1 added the admin's enrolment to this journey; 300 s left the last step no margin in CI.
+  test.setTimeout(420_000);
   const locale = testInfo.project.name;
   const name = `Usta ${locale} Onboarding`;
 

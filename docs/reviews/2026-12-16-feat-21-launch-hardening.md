@@ -41,7 +41,7 @@ Folded in the same branch; each finding has an outcome.
 | Minor | A wrong code is tested only in enrol mode. | **Follow up** (R29). |
 | Minor | The spec is not amended for D240 and D242; the build plan row still says spec accepted. | **Owed** to `/architect` and `/sync` after the merge (R29). |
 | Minor | The tracker said pgTAP 47 proves every admin function and policy. | **True now** (the sweep was widened). |
-| Minor | `requests/[id]/loading.tsx` came from the restyle merge. | **Kept**; noted in the PR. |
+| Minor | `requests/[id]/loading.tsx` came from the restyle merge. | **Removed** (master never had it). CI proved it harmful: a loading boundary streams the page, so `notFound()` for another customer's request answered 200, not 404 (post-request e2e). |
 
 ## Acceptance
 
