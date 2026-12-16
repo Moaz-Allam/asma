@@ -538,7 +538,7 @@
           "s05": {
             "heading": "5. Who we share it with",
             "i01": "The other party: once both fees are paid, name, phone and job address are shared with the other side of the job; the provider’s address is also shown to the customer in the service agreement.",
-            "i02": "Payment institution: iyzico, for fee payments and refunds.",
+            "i02": "Payment institution: iyzico, for fee payments and refunds. With each payment we send iyzico the payer’s name, phone number, email address and city, never the job address.",
             "i03": "Infrastructure and service providers: hosting and database, SMS verification, email delivery, error monitoring, cookie-free usage analytics, maps and bot protection.",
             "i04": "Competent public authorities: when lawfully requested."
           },

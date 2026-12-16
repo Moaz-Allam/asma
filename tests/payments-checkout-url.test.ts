@@ -48,11 +48,12 @@ describe('the host lists (R-5): the adapters read theirs from lib/payments', () 
     );
   });
 
-  it('iyzico: empty until S1, and the adapter matches', () => {
-    expect(checkoutHostsFor('iyzico', 'https://x.example')).toEqual([]);
-    expect(createRefusingIyzicoAdapter().checkoutHosts).toEqual(
-      checkoutHostsFor('iyzico', 'https://x.example'),
-    );
+  it('iyzico (08b AC-11): both card page hosts; the refusing slot has none', () => {
+    expect(checkoutHostsFor('iyzico', 'https://x.example')).toEqual([
+      'sandbox-cpp.iyzipay.com',
+      'cpp.iyzipay.com',
+    ]);
+    expect(createRefusingIyzicoAdapter().checkoutHosts).toEqual([]);
   });
 
   it('off: empty', () => {

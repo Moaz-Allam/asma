@@ -8,10 +8,10 @@ import {
   buyerName,
   createIyzicoAdapter,
   FALLBACK_BUYER_EMAIL,
-  IYZICO_PAGE_HOSTS,
   initializeBody,
   PLACEHOLDER_IDENTITY_NUMBER,
 } from '@/lib/psp/iyzico';
+import { iyzicoCheckoutHosts, iyzicoPageHostsFor } from '@/lib/payments/checkout-hosts';
 import {
   decimalToMinor,
   parseIyzicoJson,
@@ -239,7 +239,11 @@ describe('AC-4, AC-13: the initialize body', () => {
     const page = await adapter.initializeCheckout(request);
     expect(new URL(page.paymentPageUrl).host).toBe(SIM_PAGE_HOST);
     expect(adapter.checkoutHosts).toEqual([SIM_PAGE_HOST]);
-    expect(IYZICO_PAGE_HOSTS['https://api.iyzipay.com']).toEqual(['cpp.iyzipay.com']);
+    // AC-11: lib/payments' union (the redirect's check) holds every host the adapter allows.
+    for (const host of adapter.checkoutHosts) expect(iyzicoCheckoutHosts).toContain(host);
+    expect(iyzicoPageHostsFor('https://api.iyzipay.com')).toEqual(['cpp.iyzipay.com']);
+    expect(iyzicoPageHostsFor('https://api.iyzipay.com.evil.example')).toEqual([]);
+    expect(iyzicoPageHostsFor('constructor')).toEqual([]);
   });
 
   it('an answer without its signature, or for another conversation, is refused (X-7, X-8)', async () => {

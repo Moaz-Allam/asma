@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { formatMinorFixed, MAX_MINOR } from '@/lib/money/parse';
+import { iyzicoPageHostsFor } from '@/lib/payments/checkout-hosts';
 
 import { decimalToMinor, parseIyzicoJson } from './iyzico-decimal';
 import { deadlineFor, errorCode, iyzicoCall, SAME_DAY_CODE, type IyzicoConfig } from './iyzico-http';
@@ -56,14 +57,6 @@ const ITEM_NAME = {
 
 /** The webhook signature header (AC-8). Headers are case insensitive. */
 export const IYZICO_SIGNATURE_HEADER = 'x-iyz-signature-v3';
-
-/**
- * AC-11, X-18: the hosted card page host of each iyzico API host. Confirm in sandbox (08 AC-4 (d), B3).
- */
-export const IYZICO_PAGE_HOSTS: Readonly<Record<string, readonly string[]>> = {
-  'https://sandbox-api.iyzipay.com': ['sandbox-cpp.iyzipay.com'],
-  'https://api.iyzipay.com': ['cpp.iyzipay.com'],
-};
 
 const refuse = async (): Promise<never> => {
   throw new PspError('psp_not_configured');
@@ -245,7 +238,7 @@ export function createIyzicoAdapter(config: IyzicoConfig): PspAdapter {
   return {
     name: 'iyzico',
     homeRegion: 'TR',
-    checkoutHosts: IYZICO_PAGE_HOSTS[config.baseUrl] ?? [],
+    checkoutHosts: iyzicoPageHostsFor(config.baseUrl),
     initializeCheckout,
     retrieveCheckout,
     retrievePayment,
