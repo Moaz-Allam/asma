@@ -50,7 +50,7 @@ UPDATE public.platform_settings SET value = 'true' WHERE region = 'TR' AND key =
 -- A request of c1 (price 100000, the given commission), offers of a1 and a2, a1 chosen, and the commission
 -- settled: a commission of 0 settles at once; any other is paid through an attempt and apply_fee_paid.
 CREATE FUNCTION pg_temp.as_user(p_user text) RETURNS void LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 CREATE FUNCTION pg_temp.req(p integer, p_commission bigint, p_start interval, p_settle boolean DEFAULT true)
   RETURNS uuid LANGUAGE plpgsql AS $$
 DECLARE
@@ -92,7 +92,7 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_user = 'anon' THEN '{"role": "anon"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', CASE WHEN p_user = 'anon' THEN 'anon' ELSE 'authenticated' END);
   BEGIN
     EXECUTE p_sql INTO v;

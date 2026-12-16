@@ -1,7 +1,11 @@
 import 'server-only';
 
+import { z } from 'zod';
+
 import { StoredAddress } from '@/lib/address/parts';
 import { createSupabaseServer } from '@/lib/db/server';
+import { raiseAlert } from '@/lib/observability/alert';
+import { reportServerError } from '@/lib/observability/server';
 
 import {
   ADMIN_REQUEST_DB_CODES,
@@ -164,6 +168,8 @@ export async function extendDeadline(input: {
 export async function showAddress(input: {
   requestId: string;
   reason: string;
+  /** The signed in admin, for the R21 I-1 alert's record id. */
+  adminId: string;
 }): Promise<{ ok: true; address: StoredAddress } | Refused> {
   const result = await call('admin_request_address', {
     p_request_id: input.requestId,
@@ -171,7 +177,51 @@ export async function showAddress(input: {
   });
   if ('ok' in result) return result;
   // Spec 0011-20b AC-7: the line with the parts and the pin (null parts before 20b, AC-9).
-  return { ok: true, address: StoredAddress.parse(AdminAddressResult.parse(result.data)) };
+  const address = StoredAddress.parse(AdminAddressResult.parse(result.data));
+  await alertOnManyViews(input.adminId);
+  return { ok: true, address };
+}
+
+/**
+ * R21 I-1: the street line has no time window (X-13), so many views by one admin in an hour raise an alert. A failed
+ * count never stops the view the admin was allowed; it is reported instead.
+ */
+export const ADDRESS_VIEWS_ALERT_AT = 20;
+
+async function alertOnManyViews(adminId: string): Promise<void> {
+  try {
+    const result = await call('admin_address_views_last_hour', {});
+    if ('ok' in result) return;
+    const count = z.number().int().nonnegative().parse(result.data);
+    // Once, as the hour crosses the line, not on every view after it (review R-7).
+    if (count === ADDRESS_VIEWS_ALERT_AT) raiseAlert('address_views_high', { recordId: adminId });
+  } catch (error) {
+    if (isMissingFunction(error)) return;
+    reportServerError('adminAddressViews', error);
+  }
+}
+
+/**
+ * True for PostgREST's "no such function" (PGRST202) or Postgres' 42883. Between the deploy and the push of
+ * `20261210090000_launch_hardening` (the runbook's order) the two count functions do not exist yet; that window is
+ * expected and reports nothing (review R-2).
+ */
+function isMissingFunction(error: unknown): boolean {
+  const code = typeof error === 'object' && error !== null && 'code' in error ? error.code : null;
+  return code === 'PGRST202' || code === '42883';
+}
+
+/** R21 F2: the rail's open flag badge, a count only. */
+export async function openFlagsCount(): Promise<number> {
+  let result: Awaited<ReturnType<typeof call>>;
+  try {
+    result = await call('admin_flags_open_count', {});
+  } catch (error) {
+    if (isMissingFunction(error)) return 0;
+    throw error;
+  }
+  if ('ok' in result) throw new Error(`admin_flags_open_count refused: ${result.code}`);
+  return z.number().int().nonnegative().parse(result.data);
 }
 
 /** One page of open deadline flags, oldest first (R-7); `total` is the rail's badge. */

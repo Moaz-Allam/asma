@@ -69,7 +69,7 @@ UPDATE public.platform_settings SET value = 'true' WHERE region = 'TR' AND key =
 UPDATE public.platform_settings SET value = 'false' WHERE region = 'TR' AND key = 'auto_close_enabled';
 
 CREATE FUNCTION pg_temp.as_user(p_user text) RETURNS text LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 
 -- A request of c1 with the cash p_cash (the commission 100.00 on top), starting at p_at.
 CREATE FUNCTION pg_temp.request(p integer, p_at timestamptz, p_cash bigint, p_commission bigint DEFAULT 10000)
@@ -210,7 +210,7 @@ BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_user = 'anon' THEN '{"role": "anon"}'
                           WHEN p_user = 'service' THEN '{"role": "service_role"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', CASE WHEN p_user = 'anon' THEN 'anon'
                                            WHEN p_user = 'service' THEN 'service_role' ELSE 'authenticated' END);
   BEGIN

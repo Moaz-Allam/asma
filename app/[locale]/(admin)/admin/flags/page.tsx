@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button';
 import { listFlags } from '@/lib/admin-requests';
 import { ADMIN_PAGE_SIZE } from '@/lib/admin-requests/constants';
 import { guardPage } from '@/lib/auth/session';
-import { Link } from '@/lib/i18n/navigation';
+import { Link, redirect } from '@/lib/i18n/navigation';
+import { pastLastPage } from '@/lib/navigation/paging';
 import { instantLabel } from '@/lib/requests/view';
 
 /** Admin data; never cached. */
@@ -35,6 +36,8 @@ export default async function Page({ params, searchParams }: Props) {
   const t = await getTranslations('AdminFlags');
   const tReq = await getTranslations('AdminRequests');
   const href = (number: number) => `/admin/flags${number > 1 ? `?page=${number}` : ''}`;
+  const last = pastLastPage(page, total, ADMIN_PAGE_SIZE);
+  if (last !== null) redirect({ href: href(last), locale });
 
   return (
     <div className="flex flex-col gap-5">

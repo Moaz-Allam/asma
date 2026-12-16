@@ -372,15 +372,15 @@ $fn$;
 GRANT EXECUTE ON FUNCTION pg_temp.non_admin_checks(text) TO authenticated;
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000003c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000003c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT * FROM pg_temp.non_admin_checks('a customer');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000003b1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000003b1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT * FROM pg_temp.non_admin_checks('a provider');
 RESET ROLE;
 
 -- An admin reads all seven and writes the five catalog tables on named columns only.
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000003a1", "role": "authenticated", "app_metadata": {"role": "admin"}}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000003a1", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "admin"}}', true);
 SELECT is((SELECT count(*)::int FROM public.services WHERE id = '00000000-0000-0000-0000-000000003501'), 1, 'an admin reads services');
 SELECT lives_ok(
   $$ INSERT INTO public.service_categories (region, name) VALUES ('TR', '{"tr": "Bahçe 03"}') $$,
@@ -409,7 +409,7 @@ RESET ROLE;
 -- A demoted admin with a live token: is_admin() reads profiles.role, so the update changes nothing.
 UPDATE public.profiles SET role = 'customer' WHERE id = '00000000-0000-0000-0000-0000000003a2';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000003a2", "role": "authenticated", "app_metadata": {"role": "admin"}}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000003a2", "role": "authenticated", "aal": "aal2", "app_metadata": {"role": "admin"}}', true);
 SELECT is_empty(
   $$ UPDATE public.zones SET multiplier = 2 WHERE id = '00000000-0000-0000-0000-000000003201' RETURNING id $$,
   'a demoted admin with an admin token changes no row');

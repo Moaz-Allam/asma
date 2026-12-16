@@ -31,7 +31,7 @@ import { applyToRequest as applyAction } from '@/actions/provider-feed';
 import { catalogCode } from '@/lib/catalog/writes';
 import { SaveApplicationQuestionSchema } from '@/lib/catalog/schemas';
 import { applyToRequest, loadRequest } from '@/lib/provider-feed';
-import { formQuestions, ownAnswerRows, splitAnswerCode } from '@/lib/provider-feed/answers';
+import { answerRows, formQuestions, ownAnswerRows, splitAnswerCode } from '@/lib/provider-feed/answers';
 import { scrubEvent } from '@/lib/observability/scrub';
 import { offerAnswerLines } from '@/lib/requests/offer-answers';
 import { Offer } from '@/lib/requests/schemas';
@@ -261,6 +261,17 @@ describe('the apply form pieces (AC-7)', () => {
         maxLength: null,
       },
     ]);
+  });
+
+  it("renders any application's answers for admin, and null for a message application (R26 item 1)", () => {
+    const snapshot = [
+      { key: 'insured', label: { en: 'Insured?' }, type: 'boolean' as const, required: true },
+    ];
+    expect(answerRows({ insured: true }, snapshot, text, { yes: 'Yes', no: 'No' })).toEqual([
+      { key: 'insured', label: 'Insured?', value: 'Yes' },
+    ]);
+    expect(answerRows(null, null, text, { yes: 'Yes', no: 'No' })).toBeNull();
+    expect(answerRows(undefined, snapshot, text, { yes: 'Yes', no: 'No' })).toBeNull();
   });
 
   it('renders the own answers in snapshot order: a choice by its label, yes or no in words', () => {

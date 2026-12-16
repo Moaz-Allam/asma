@@ -158,7 +158,7 @@ CREATE FUNCTION pg_temp.one(p_sql text) RETURNS text LANGUAGE sql AS $$
 CREATE FUNCTION pg_temp.as_user(p_conn text, p_id text) RETURNS text LANGUAGE sql AS $$
   SELECT extensions.dblink_exec(p_conn, 'RESET ROLE')
       || extensions.dblink_exec(p_conn, 'SET ROLE authenticated')
-      || extensions.dblink_exec(p_conn, format($q$ SET request.jwt.claims = '{"sub": "%s", "role": "authenticated"}' $q$, p_id)) $$;
+      || extensions.dblink_exec(p_conn, format($q$ SET request.jwt.claims = '{"sub": "%s", "role": "authenticated", "aal": "aal2"}' $q$, p_id)) $$;
 CREATE FUNCTION pg_temp.wrap(p_sql text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
   SELECT format($q$ DO $d$ BEGIN PERFORM set_config('race.out', (%s)::text, false);
                     EXCEPTION WHEN raise_exception THEN PERFORM set_config('race.out', sqlerrm, false); END $d$ $q$, p_sql) $$;

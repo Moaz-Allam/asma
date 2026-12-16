@@ -6,6 +6,7 @@ import { StoredAddress } from '@/lib/address/parts';
 
 import { REQUEST_STATUSES } from '@/lib/requests/schemas';
 import { APPLICATION_STATUSES } from '@/lib/provider-feed/constants';
+import { AnswerValue, SnapshotQuestion } from '@/lib/provider-feed/schemas';
 
 /**
  * What `admin_request_detail()` returns (spec 0011-12 AC-12). Strict at every level: the address is not part of
@@ -62,6 +63,11 @@ const Application = z
     status_changed_at: Instant,
     unlocked_at: Instant.nullable(),
     provider_fee_amount: Minor.nonnegative().nullable(),
+    // R26 (1), spec 0011-21: the message, or the answers and their snapshot. Optional, so this build reads the
+    // function both before and after 20261210090000 is pushed.
+    message: z.string().max(600).nullable().optional(),
+    answers: z.record(z.string(), AnswerValue).nullable().optional(),
+    questions_snapshot: z.array(SnapshotQuestion).nullable().optional(),
   })
   .strict();
 

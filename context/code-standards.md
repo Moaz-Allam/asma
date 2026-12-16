@@ -418,11 +418,11 @@ All env vars defined in `.env.local` for development, validated at startup. Neve
 | Variable | Used in | Secret |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | `lib/db/client.ts` | No |
+| `SUPABASE_PRODUCTION_REF` / `SUPABASE_STAGING_REF` | `lib/deployment.ts` (spec 0011-21 AC-2: production must not use the staging ref, a preview not the production one; optional until S34) | No |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | `lib/db/client.ts` | No |
 | `SUPABASE_SERVICE_ROLE_KEY` | `lib/db/admin.ts` | **Yes** |
 | `SUPABASE_DB_POOL_URL` | server data access; **optional until a direct Postgres consumer exists** (D38), shape validated when present | **Yes** |
-| `IYZICO_API_KEY` / `IYZICO_SECRET_KEY` | `lib/psp/iyzico/*` | **Yes** |
-| `IYZICO_WEBHOOK_SECRET` | `app/api/webhooks/psp` | **Yes** |
+| `IYZICO_API_KEY` / `IYZICO_SECRET_KEY` | `lib/psp/iyzico/*` (the secret key also signs webhooks; no separate webhook secret, removed in 21) | **Yes** |
 | `IYZICO_BASE_URL` | `lib/psp/iyzico/*` | No |
 | `PAYTABS_PROFILE_ID` / `PAYTABS_SERVER_KEY` | KSA, deferred (D22, Q7) | **Yes** |
 | `PAYTABS_WEBHOOK_SECRET` | KSA, deferred (D22, Q7) | **Yes** |

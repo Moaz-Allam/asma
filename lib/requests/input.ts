@@ -25,7 +25,7 @@ export const Answers = z
   .record(z.string().max(40), Answer)
   .refine((answers) => Object.keys(answers).length <= 100, { message: 'too_many_answers' });
 
-export const QuoteRequestInput = z.object({
+export const QuoteRequestInput = z.strictObject({
   serviceId: Uuid,
   zoneId: Uuid,
   addonIds: z.array(Uuid).max(50),
@@ -47,7 +47,7 @@ export type CreateRequestInput = z.infer<typeof CreateRequestInput>;
 
 export { CANCEL_REASONS, type CancelReason } from './constants';
 
-export const CancelRequestInput = z.object({
+export const CancelRequestInput = z.strictObject({
   requestId: Uuid,
   reason: z.enum(CANCEL_REASONS).nullable(),
 });

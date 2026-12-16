@@ -16,7 +16,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(116);
+SELECT plan(117);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -53,7 +53,7 @@ INSERT INTO public.zones (id, region, name, multiplier, active) VALUES (pg_temp.
 UPDATE public.platform_settings SET value = 'true' WHERE region = 'TR' AND key IN ('payments_enabled', 'emails_enabled');
 
 CREATE FUNCTION pg_temp.as_user(p_user text) RETURNS text LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 -- A request of c1 (price 100000, commission 10000), starting in 3 days, offers of a1, a2 and a3, a street line.
 CREATE FUNCTION pg_temp.req(p integer) RETURNS uuid LANGUAGE plpgsql AS $$
 BEGIN
@@ -117,7 +117,7 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_user = 'anon' THEN '{"role": "anon"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', CASE WHEN p_user = 'anon' THEN 'anon' ELSE 'authenticated' END);
   BEGIN
     EXECUTE p_sql INTO v;
@@ -529,6 +529,9 @@ SELECT is((SELECT (j ->> 'from') || ' ' || (j ->> 'to')
 SELECT pg_temp.as_user('ad');
 SELECT is((SELECT array_agg(DISTINCT x -> 'selected') FROM jsonb_array_elements(public.admin_request_detail(pg_temp.r(30)) -> 'applications') x),
   ARRAY['false'::jsonb], 'admin_request_detail: an OPEN request''s applications are not selected (false, not null)');
+SELECT is((SELECT array_agg(DISTINCT x ->> 'message') FROM jsonb_array_elements(public.admin_request_detail(pg_temp.r(30)) -> 'applications') x),
+  ARRAY['An offer for the admin tests, long enough to pass.'],
+  'R26 (1), spec 0011-21: admin reads each application''s message on the request page');
 
 -- ══ Grants and attributes ════════════════════════════════════════════════════
 SELECT results_eq(

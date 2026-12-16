@@ -57,7 +57,7 @@ UPDATE public.platform_settings SET value = 'false' WHERE region = 'TR' AND key 
 UPDATE public.platform_settings SET value = '5' WHERE region = 'TR' AND key = 'reports_per_user_day';
 
 CREATE FUNCTION pg_temp.as_user(p_user text) RETURNS text LANGUAGE sql AS $$
-  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text, true) $$;
+  SELECT set_config('request.jwt.claims', jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text, true) $$;
 -- A request of c1 starting in 3 days with an offer of provider w (and of a2 when w is a1), the commission given.
 CREATE FUNCTION pg_temp.base(p integer, w text, p_commission bigint) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN
@@ -128,7 +128,7 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
                      CASE WHEN p_user = 'anon' THEN '{"role": "anon"}'
-                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated')::text END, true);
+                          ELSE jsonb_build_object('sub', pg_temp.u(p_user), 'role', 'authenticated', 'aal', 'aal2')::text END, true);
   EXECUTE format('SET LOCAL ROLE %I', CASE WHEN p_user = 'anon' THEN 'anon'
                                            WHEN p_user = 'service' THEN 'service_role' ELSE 'authenticated' END);
   BEGIN

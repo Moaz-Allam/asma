@@ -276,7 +276,7 @@ SELECT is_empty(
 
 -- ── publish the fixtures (AC-12) ─────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.publish_pricing_formula('00000000-0000-0000-0000-000000105001', 0, 120000, pg_temp.f()) - 'formula_id',
   '{"status": "ok", "version": 1}'::jsonb, 'admin publishes fixture F as version 1');
 SELECT is(public.publish_pricing_formula('00000000-0000-0000-0000-000000105002', 0, 100000,
@@ -300,7 +300,7 @@ SELECT set_config('pricing.publishing', 'off', true);
 
 -- ── quote_price, worked figures end to end (AC-5, AC-6, AC-9) ────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.quote_price('00000000-0000-0000-0000-000000105001', '00000000-0000-0000-0000-000000102001',
           ARRAY['00000000-0000-0000-0000-00000010a001']::uuid[],
           '{"rooms": 3, "bathrooms": 2, "property_type": "apartment", "has_pets": true}') ->> 'price',
@@ -348,7 +348,7 @@ SELECT is((SELECT id FROM named),
 
 -- ── answers refused (AC-7) ───────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(pg_temp.refusal('{"count": 1, "zzz": 1}'), '{"status": "invalid", "errors": [{"key": "zzz", "code": "answer_unknown"}]}', 'an unknown key');
 SELECT is(pg_temp.refusal('{"count": 1, "size": 1}'), '{"status": "invalid", "errors": [{"key": "size", "code": "answer_unknown"}]}', 'a question of another service is unknown here');
 SELECT is(pg_temp.refusal('{}'), '{"status": "invalid", "errors": [{"key": "count", "code": "answer_required"}]}', 'a required question missing');
@@ -378,10 +378,10 @@ RESET ROLE;
 
 -- ── quote_price refusals, in their order (AC-9) ──────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000001000", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-000000001000", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.quote_price('00000000-0000-0000-0000-000000105001', '00000000-0000-0000-0000-000000102001', NULL, '{}') $$,
   'P0001', 'forbidden', 'no profile: forbidden, before anything else');
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.quote_price('00000000-0000-0000-0000-000000105004', NULL, NULL, '[]') $$,
   'P0001', 'service_unavailable', 'a service under an off category, before the zone and the answers');
 SELECT throws_ok($$ SELECT public.quote_price('00000000-0000-0000-0000-000000105005', '00000000-0000-0000-0000-000000102004', NULL, '{}') $$,
@@ -420,7 +420,7 @@ SELECT throws_ok($$ UPDATE public.platform_settings SET key = 'price_rounding_ol
 SELECT lives_ok($$ UPDATE public.platform_settings SET value = '100' WHERE region = 'TR' AND key = 'price_rounding_minor' $$,
   'a value may still change, inside the checks');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ DELETE FROM public.platform_settings WHERE region = 'TR' AND key = 'max_price_multiple' $$,
   'P0001', 'pricing_setting_required', 'an admin token, which the settings policy lets write, cannot delete it either');
 RESET ROLE;
@@ -428,20 +428,20 @@ RESET ROLE;
 ALTER TABLE public.platform_settings DISABLE TRIGGER pricing_settings_guard;
 DELETE FROM public.platform_settings WHERE region = 'TR' AND key = 'price_rounding_minor';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.quote_price('00000000-0000-0000-0000-000000105001', '00000000-0000-0000-0000-000000102001', NULL, '[]') $$,
   'P0001', 'pricing_settings_invalid', 'a missing rounding unit refuses every quote, before the answers, with no default');
 RESET ROLE;
 INSERT INTO public.platform_settings (region, key, value) VALUES ('TR', 'price_rounding_minor', '100');
 DELETE FROM public.platform_settings WHERE region = 'TR' AND key = 'max_price_multiple';
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.quote_price('00000000-0000-0000-0000-000000105001', '00000000-0000-0000-0000-000000102001', NULL, '{}') $$,
   'P0001', 'pricing_settings_invalid', 'a missing price multiple too');
 RESET ROLE;
 INSERT INTO public.platform_settings (region, key, value) VALUES ('TR', 'max_price_multiple', '1');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.quote_price('00000000-0000-0000-0000-000000105001', '00000000-0000-0000-0000-000000102001', NULL,
                     '{"rooms": 3, "bathrooms": 2, "property_type": "apartment", "has_pets": true}') $$,
   'P0001', 'price_out_of_range', 'over the ceiling, a quote refuses');
@@ -454,7 +454,7 @@ UPDATE public.platform_settings SET value = '100.0' WHERE region = 'TR' AND key 
 INSERT INTO public.questions (category_id, region, key, label, type, validation, active)
   VALUES ('00000000-0000-0000-0000-00000010c002', 'TR', 'memo', '{"tr": "Not"}', 'text', '{"maxLength": 200.0}', true);
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(pg_temp.refusal('{"count": 1, "extras": ["a"], "memo": "kısa not"}') ->> 'price', '105000',
   'a rounding unit stored as 100.0 and a maxLength stored as 200.0 still price');
 SELECT is(pg_temp.refusal(jsonb_build_object('count', 1, 'memo', repeat('ş', 201))) -> 'errors',
@@ -478,7 +478,7 @@ CREATE TEMP TABLE big_answers AS
   SELECT jsonb_object_agg('junk_' || g, 1) AS answers FROM generate_series(1, 200000) g;
 GRANT SELECT ON big_answers TO authenticated;
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated", "aal": "aal2"}', true);
 CREATE TEMP TABLE big_result AS SELECT pg_temp.timed_refusal(answers) AS r FROM big_answers;
 SELECT is((SELECT r -> 'result' FROM big_result),
   '{"status": "invalid", "errors": [{"key": null, "code": "answer_invalid"}]}',
@@ -625,6 +625,9 @@ SELECT set_eq(
             ('public.admin_agreements(text, uuid)'),
             ('public.admin_agreement_link(uuid)'),
             ('public.admin_rerender_agreement(uuid)'),
+            -- Spec 0011-21: the rail's flag count and the street line view count (R21).
+            ('public.admin_flags_open_count()'),
+            ('public.admin_address_views_last_hour()'),
             ('public.provider_jobs(text, timestamp with time zone, uuid)'),
             -- Spec 0011-15: the provider's own jobs and fees history, read only.
             ('public.provider_history(date)'),
@@ -659,7 +662,7 @@ SELECT ok(NOT has_function_privilege('anon', 'public.quote_price(uuid, uuid, uui
   'anon and service_role cannot quote');
 
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010c1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ SELECT public.publish_pricing_formula('00000000-0000-0000-0000-000000105001', 1, 1, '[]') $$,
   'P0001', 'forbidden', 'a customer cannot publish');
 SELECT throws_ok($$ SELECT public.preview_pricing_formula('00000000-0000-0000-0000-000000105001', 1, '[]', NULL, NULL, '{}') $$,
@@ -669,7 +672,7 @@ RESET ROLE;
 
 -- ── publishing (AC-12) ───────────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.publish_pricing_formula('00000000-0000-0000-0000-000000105001', 1, 120000, pg_temp.f()),
   '{"status": "no_changes"}', 'an unchanged draft writes nothing');
 SELECT is(public.publish_pricing_formula('00000000-0000-0000-0000-000000105001', 1, 120000,
@@ -740,7 +743,7 @@ SELECT is((SELECT count(*)::int FROM public.pricing_formulas WHERE service_id = 
 
 -- Publish version 2 and 3, then look at history.
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.publish_pricing_formula('00000000-0000-0000-0000-000000105001', 1, 120000,
           jsonb_set(pg_temp.f(), '{0,amount}', '45000')) ->> 'version', '2', 'a changed modifier publishes version 2');
 SELECT is(public.publish_pricing_formula('00000000-0000-0000-0000-000000105001', 2, 125000,
@@ -803,7 +806,7 @@ SELECT set_config('pricing.publishing', 'off', true);
 
 -- A whole amount written with a decimal point is still whole: no raw 22P02 (security review 2026-11-15).
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.preview_pricing_formula('00000000-0000-0000-0000-000000105003', 100000,
     '[{"question_key": null, "match_type": "always", "match_value": null, "effect_type": "FIXED", "amount": 100.0, "factor": null}]',
     NULL, NULL, '{"count": 1, "size": 1}') ->> 'price', '100100', 'a preview reads 100.0 as 100');
@@ -818,7 +821,7 @@ SELECT is((SELECT m.amount FROM public.pricing_modifiers m JOIN public.pricing_f
 -- set_config(..., 'off') is the only thing that does (a function's SET clause does not undo another variable),
 -- so deleting that line has to fail this test (security delta review of PR #27).
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT is(public.publish_pricing_formula('00000000-0000-0000-0000-000000105006',
             coalesce((SELECT version FROM public.pricing_formulas WHERE service_id = '00000000-0000-0000-0000-000000105006' AND active), 0),
             150000, '[]'::jsonb) ->> 'status', 'ok', 'an admin publishes a first version of another service');
@@ -831,7 +834,7 @@ SELECT throws_ok($$ INSERT INTO public.pricing_modifiers (formula_id, region, ap
 
 -- ── preview (AC-13) ──────────────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated", "aal": "aal2"}', true);
 CREATE TEMP TABLE same_number AS SELECT
   public.preview_pricing_formula('00000000-0000-0000-0000-000000105001', 125000, jsonb_set(pg_temp.f(), '{0,amount}', '45000'),
     '00000000-0000-0000-0000-000000102002', ARRAY['00000000-0000-0000-0000-00000010a001']::uuid[],
@@ -883,7 +886,7 @@ SELECT throws_ok($$ UPDATE public.questions SET type = 'boolean', validation = N
 SELECT throws_ok($$ UPDATE public.questions SET service_id = '00000000-0000-0000-0000-000000105006' WHERE key = 'notes' $$,
   'P0001', 'question_immutable', 'nor does a scope');
 SET LOCAL ROLE authenticated;
-SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated"}', true);
+SELECT set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-0000000010a1", "role": "authenticated", "aal": "aal2"}', true);
 SELECT throws_ok($$ UPDATE public.questions SET active = false WHERE key = 'has_pets' $$,
   'P0001', 'question_in_use', 'a question the active formula reads cannot be turned off');
 SELECT throws_ok($$ UPDATE public.questions SET affects_pricing = false WHERE key = 'has_pets' $$,

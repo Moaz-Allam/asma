@@ -15,7 +15,8 @@ import { ADMIN_PAGE_SIZE, LIST_STATUSES, requestIdFrom } from '@/lib/admin-reque
 import { guardPage } from '@/lib/auth/session';
 import { localized } from '@/lib/catalog/localized';
 import { dayFrom } from '@/lib/format/day';
-import { Link } from '@/lib/i18n/navigation';
+import { Link, redirect as localeRedirect } from '@/lib/i18n/navigation';
+import { pastLastPage } from '@/lib/navigation/paging';
 import { instantLabel, regionDefaultLocale } from '@/lib/requests/view';
 
 /** Admin data; never cached. */
@@ -79,6 +80,8 @@ export default async function Page({ params, searchParams }: Props) {
     const text = search.toString();
     return `/admin/requests${text ? `?${text}` : ''}`;
   };
+  const last = list ? pastLastPage(filters.page, list.total, ADMIN_PAGE_SIZE) : null;
+  if (last !== null) localeRedirect({ href: href(last), locale });
 
   return (
     <div className="flex flex-col gap-5">
