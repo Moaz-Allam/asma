@@ -11,19 +11,22 @@ import { checkFailure, sendFailure, type CheckError, type Failure, type SendErro
  * Its local fake is the local stack with test numbers (`[auth.sms.test_otp]` in supabase/config.toml).
  */
 
+/** How a code travels (D236): WhatsApp first where it is switched on, SMS always available. */
+export type CodeChannel = 'whatsapp' | 'sms';
+
 export type OtpResult<E> = { ok: true } | ({ ok: false } & Failure<E>);
 
 export type OtpChannel = {
-  send(target: string, captchaToken: string): Promise<OtpResult<SendError>>;
+  send(target: string, captchaToken: string, channel?: CodeChannel): Promise<OtpResult<SendError>>;
   check(target: string, code: string): Promise<OtpResult<CheckError>>;
 };
 
 const phoneChannel: OtpChannel = {
-  async send(phone, captchaToken) {
+  async send(phone, captchaToken, channel = 'sms') {
     try {
       const { error } = await createSupabaseBrowser().auth.signInWithOtp({
         phone,
-        options: { captchaToken, channel: 'sms' },
+        options: { captchaToken, channel },
       });
       return error ? { ok: false, ...sendFailure(error) } : { ok: true };
     } catch (error) {
@@ -33,6 +36,7 @@ const phoneChannel: OtpChannel = {
 
   async check(phone, code) {
     try {
+      // `sms` is Auth's type for every phone code, whichever channel carried it.
       const { error } = await createSupabaseBrowser().auth.verifyOtp({ phone, token: code, type: 'sms' });
       return error ? { ok: false, ...checkFailure(error) } : { ok: true };
     } catch (error) {
