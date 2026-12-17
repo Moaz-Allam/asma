@@ -21,6 +21,9 @@ export async function deleteAuthUser(db: Db, userId: string): Promise<boolean> {
  * retention task, through the Auth admin API. Answers true only when Auth confirmed the delete.
  */
 export async function deleteAuthFactor(db: Db, userId: string, factorId: string): Promise<boolean> {
+  // The session that enrolled it is likely stolen: end every session of the account first (never an admin's).
+  const ended = await db.rpc('retention_end_sessions', { p_user: userId });
+  if (ended.error) return false;
   try {
     const { error } = await db.auth.admin.mfa.deleteFactor({ id: factorId, userId });
     return !error;

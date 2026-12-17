@@ -2,6 +2,7 @@ import 'server-only';
 
 import { deleteAuthFactor, deleteAuthUser } from '@/lib/auth/admin-users';
 import type { Db } from '@/lib/db/types';
+import { raiseAlert } from '@/lib/observability/alert';
 import { log } from '@/lib/observability/log';
 import { isRetentionBucket, removeRetained, type RetentionBucket } from '@/lib/storage/retention';
 
@@ -82,8 +83,10 @@ export async function runRetention(db: Db, deps: RetentionDeps = DEFAULT_DEPS): 
   let factors = 0;
   const deleteFactor = deps.deleteFactor ?? deleteAuthFactor;
   for (const factor of due.factors ?? []) {
-    if (await deleteFactor(db, factor.user_id, factor.id)) factors += 1;
-    else failed += 1;
+    if (await deleteFactor(db, factor.user_id, factor.id)) {
+      factors += 1;
+      raiseAlert('stray_factor_removed', { recordId: factor.user_id });
+    } else failed += 1;
   }
 
   const forgotten = await call<{ documents: number; photos: number }>(db, 'retention_forget', {
