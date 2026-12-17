@@ -536,6 +536,9 @@ SELECT set_eq(
         AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e') $$,
   $$ VALUES ('public.accept_provider_docs_consent(text)'),
             ('public.admin_mark_refund_done(uuid, text)'),
+            -- D248: the authenticator code cap (R29).
+            ('public.mfa_attempt()'),
+            ('public.mfa_clear()'),
             ('public.admin_may_read(uuid, text)'),
             ('public.admin_refund_fee(uuid, text)'),
             ('public.admin_request_detail(uuid)'),

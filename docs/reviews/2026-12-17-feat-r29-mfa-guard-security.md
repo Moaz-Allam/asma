@@ -11,7 +11,7 @@ S21-2, S21-3, S21-4 of `2026-12-16-feat-21-launch-hardening-security.md`.
 | R29-4 | Minor | A factor enrolled before `promote_to_admin` survived the promotion. | **Fixed.** The promotion drops the account's factors and sessions; pgTAP 52. |
 | R29-5 | Minor | Anyone signed in could write failure rows; the step up counted rate limit and network errors as wrong codes. | **Fixed.** Admins only, pruned to 15 minutes (at most 5 rows); the step up reports other Auth errors as a fault (unit test). |
 | R29-6 | Likely | Removing a stray factor left the stealing session alive, and nobody heard of it. | **Fixed.** `retention_end_sessions` (service role, never an admin) runs first; `stray_factor_removed` alert. |
-| R29-7 | Likely | The clear after a right code may not carry the new `aal2` token in the server action. | **Accepted.** If it does not, tries simply expire after 15 minutes; checked on production with the owner's admin sign in. |
+| R29-7 | Likely | The clear after a right code may not carry the new `aal2` token in the server action. | **Accepted.** If it does not, tries simply expire after 15 minutes; to check on production at the owner's next admin sign in (`mfa_attempts` empty afterwards). |
 | R29-8 | Info | A lock by a password holder keeps the admin out of `/admin/security`. | **Documented** in the runbook: clear `mfa_attempts`, change the password. |
 
 Verdict after fixes: ship.
