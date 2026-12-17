@@ -14,7 +14,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(208);
+SELECT plan(210);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -323,7 +323,16 @@ SELECT pg_temp.age(4, 'pay');
 SELECT is(public.expire_request(pg_temp.r(4)), 'held', 'AC-2.1: a card page younger than the hold holds the expiry');
 SELECT pg_temp.age_attempts(pg_temp.cfee(4));
 CREATE TEMP TABLE r4_fee AS SELECT pg_temp.cfee(4) AS id;
+-- R17 S12-3: an hour past the deadline the pick is not stuck yet (the hold plus an hour); three hours past, it is.
+CREATE TEMP TABLE r4_stuck AS SELECT coalesce((public.jobs_health() -> 'expiry_stuck' ->> 'TR')::int, 0) AS n;
+ALTER TABLE public.requests DISABLE TRIGGER requests_guard;
+UPDATE public.requests SET payment_deadline = now() - interval '3 hours' WHERE id = pg_temp.r(4);
+ALTER TABLE public.requests ENABLE TRIGGER requests_guard;
+SELECT is(coalesce((public.jobs_health() -> 'expiry_stuck' ->> 'TR')::int, 0), (SELECT n + 1 FROM r4_stuck),
+  'R17 S12-3: jobs_health counts the pick the expiry should have moved an hour ago');
 SELECT is(public.expire_windows() >= 1, true, 'AC-2: expire_windows takes it');
+SELECT is(coalesce((public.jobs_health() -> 'expiry_stuck' ->> 'TR')::int, 0), (SELECT n FROM r4_stuck),
+  'R17 S12-3: and not once it moved');
 SELECT is(pg_temp.st(4), 'OPEN 0 EXPIRED APPLIED APPLIED -', 'row 4: the pick EXPIRED, the request OPEN, not a failed pick, the others restored');
 SELECT ok((SELECT actor_id IS NULL FROM public.audit_log WHERE action = 'request.pick_expired' AND entity_id = pg_temp.r(4)::text),
   'AC-2.1: one pick_expired row, no actor');

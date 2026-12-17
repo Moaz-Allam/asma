@@ -94,7 +94,14 @@ export type AlertReason =
   // R29 (D248): the daily retention task removed an authenticator factor from an account that is not an admin and
   // ended its sessions. A factor there means someone enrolled it from that account's session: check who. The record is
   // the account's user id.
-  | 'stray_factor_removed';
+  | 'stray_factor_removed'
+  // R16 S11-3, R17 S12-3 (jobs_health): jobs the auto close (`auto_close_stuck`) or the expiry (`expiry_stuck`) should
+  // have moved an hour ago, so one keeps failing; the database log names the request and the SQLSTATE. The record is
+  // region (a count of 0 raises nothing).
+  | 'auto_close_stuck'
+  | 'expiry_stuck'
+  // R13 S10 (jobs_health): a trigger on a money table is disabled. The record is `<table>.<trigger>`.
+  | 'money_trigger_disabled';
 
 export type AlertCause = 'error' | 'missing' | 'not_boolean' | 'timeout';
 

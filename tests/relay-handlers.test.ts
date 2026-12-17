@@ -539,6 +539,31 @@ describe('heartbeat (AC-13, R-12)', () => {
     expect(await heartbeat(db)).toEqual({ stalled: false, failed: 0 });
     expect(alerts()).toEqual([]);
   });
+  it('R16, R17, R13: alerts stuck auto closes and expiries per region and each disabled money trigger', async () => {
+    const { db } = scriptedDb({
+      outbox_health: { oldest_due_seconds: 0, failed: [] },
+      jobs_health: {
+        auto_close_stuck: { TR: 2, KSA: 0 },
+        expiry_stuck: { TR: 1 },
+        disabled_money_triggers: ['fee_payments.fee_payments_guard'],
+      },
+    });
+    await heartbeat(db);
+    expect(alerts()).toEqual([
+      ['auto_close_stuck', 'TR'],
+      ['expiry_stuck', 'TR'],
+      ['money_trigger_disabled', 'fee_payments.fee_payments_guard'],
+    ]);
+  });
+
+  it('healthy jobs alert nothing', async () => {
+    const { db } = scriptedDb({
+      outbox_health: { oldest_due_seconds: 0, failed: [] },
+      jobs_health: { auto_close_stuck: {}, expiry_stuck: {}, disabled_money_triggers: [] },
+    });
+    await heartbeat(db);
+    expect(alerts()).toEqual([]);
+  });
 });
 
 describe('a refund the PSP refused (D249)', () => {

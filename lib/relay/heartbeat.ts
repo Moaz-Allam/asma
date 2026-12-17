@@ -13,6 +13,7 @@ import { call } from './db';
  * is marked failed first and alerts `refund_failed`, which also covers a refund `claim_outbox` failed with
  * `lease_expired`. An agreement render whose lease ran out is marked failed and alerts `agreement_render_failed` unless
  * its file exists, and every pick unlocked without an agreement alerts `agreement_missing` (spec 0011-20 AC-5, AC-7).
+ * `jobs_health` then names stuck auto closes and expiries per region and disabled money triggers (R16, R17, R13).
  */
 
 export const STALLED_AFTER_SECONDS = 5 * 60;
@@ -56,5 +57,36 @@ export async function heartbeat(db: Db): Promise<{ stalled: boolean; failed: num
   } catch {
     // A refusal here must not hide the outbox health above; the next beat asks again.
   }
+  try {
+    alertJobs(await call<JobsHealth>(db, 'jobs_health'));
+  } catch {
+    // Same: the next beat asks again.
+  }
   return { stalled, failed: health.failed.length };
+}
+
+type JobsHealth = {
+  auto_close_stuck: Record<string, number>;
+  expiry_stuck: Record<string, number>;
+  disabled_money_triggers: string[];
+};
+
+/**
+ * R16 S11-3, R17 S12-3, R13 S10: the cron jobs catch a failing row and try it again next run, so a row that always
+ * fails is seen here by the state it leaves behind; a money table's trigger switched off is seen by name.
+ */
+export function alertJobs(jobs: JobsHealth): void {
+  for (const [reason, counts] of [
+    ['auto_close_stuck', jobs.auto_close_stuck],
+    ['expiry_stuck', jobs.expiry_stuck],
+  ] as const) {
+    for (const [region, count] of Object.entries(counts ?? {})) {
+      if (count > 0) {
+        raiseAlert(reason, { recordId: region, region: isRegion(region) ? region : undefined });
+      }
+    }
+  }
+  for (const trigger of jobs.disabled_money_triggers ?? []) {
+    raiseAlert('money_trigger_disabled', { recordId: trigger });
+  }
 }
