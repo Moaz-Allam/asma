@@ -62,7 +62,8 @@ export default defineConfig({
       command: `npx next start --port ${WHATSAPP_PORT}`,
       url: `${whatsappURL}/en`,
       env: { OTP_WHATSAPP: 'on' },
-      reuseExistingServer: !process.env.CI,
+      // Never a leftover server: one without the flag, or on other values, would let the SMS go out for real.
+      reuseExistingServer: false,
       timeout: 120_000,
     },
   ],

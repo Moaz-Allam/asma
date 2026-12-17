@@ -4,8 +4,11 @@
 -- auto_close_jobs and expire_windows catch a failing row, log a warning and try it again next run, so a row that
 -- always fails was silent. Instead of counting errors per run, jobs_health reads the state those jobs should have
 -- moved: a job waiting for confirmation an hour past its deadline in a region where the auto close is on (and no open
--- report holds it), and a pick an hour past its window plus the card page's hold. Either is a job that keeps failing.
--- It also lists every trigger on a money table that is disabled (S10): a guard switched off by hand and never back on.
+-- report holds it), a pick an hour past its window plus the card page's hold, and an OPEN request an hour past its start
+-- that still carries a paid commission (its refund was never queued). Each is a job that keeps failing, or one the
+-- rules keep holding; the alert names the region, and the requests are found by the same conditions.
+-- It also lists every trigger on a money table (and on the fee settings and ratings) that does not fire in a normal
+-- session: disabled, or set to fire only on a replica (S10, security review CD-3).
 --
 -- Service role only (the relay). Read only.
 
@@ -42,6 +45,10 @@ begin
                   and least(r.scheduled_start_at, r.fee_deadline)
                       + make_interval(mins => coalesce((public.checkout_settings(r.region) ->> 'hold_minutes')::integer, 0))
                       < now() - interval '1 hour')
+              -- Security review CD-1: expire_windows' third branch, the carried commission refunded at the start.
+              or (r.status = 'OPEN'
+                  and r.scheduled_start_at < now() - interval '1 hour'
+                  and public.carried_commission(r.id) is not null)
            group by r.region) x;
 
   select coalesce(jsonb_agg(c.relname || '.' || t.tgname order by c.relname, t.tgname), '[]'::jsonb) into v_triggers
@@ -49,9 +56,9 @@ begin
     join pg_catalog.pg_class c on c.oid = t.tgrelid
    where c.relnamespace = 'public'::regnamespace
      and c.relname in ('fee_payments', 'checkout_attempts', 'fee_refunds', 'ledger_journals', 'ledger_entries',
-                       'outbox_events', 'psp_events', 'requests', 'applications')
+                       'outbox_events', 'psp_events', 'requests', 'applications', 'platform_settings', 'ratings')
      and not t.tgisinternal
-     and t.tgenabled = 'D';
+     and t.tgenabled not in ('O', 'A');
 
   return jsonb_build_object('auto_close_stuck', v_auto, 'expiry_stuck', v_expiry, 'disabled_money_triggers', v_triggers);
 end;
@@ -61,4 +68,4 @@ revoke all on function public.jobs_health() from public, anon, authenticated, se
 grant execute on function public.jobs_health() to service_role;
 
 comment on function public.jobs_health() is
-  'R16 S11-3, R17 S12-3, R13 S10: per region, jobs the auto close or the expiry should have moved an hour ago, and the disabled triggers on money tables. Service role (the relay heartbeat) only.';
+  'R16 S11-3, R17 S12-3, R13 S10: per region, jobs the auto close or the expiry should have moved an hour ago, and the triggers on money tables that do not fire. Service role (the relay heartbeat) only.';

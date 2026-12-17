@@ -60,7 +60,8 @@ export async function heartbeat(db: Db): Promise<{ stalled: boolean; failed: num
   try {
     alertJobs(await call<JobsHealth>(db, 'jobs_health'));
   } catch {
-    // Same: the next beat asks again.
+    // Security review CD-2: a broken check must not look like a healthy one. The outbox alerts above already went out.
+    raiseAlert('jobs_health_failed', { recordId: 'jobs_health', cause: 'error' });
   }
   return { stalled, failed: health.failed.length };
 }

@@ -101,7 +101,10 @@ export type AlertReason =
   | 'auto_close_stuck'
   | 'expiry_stuck'
   // R13 S10 (jobs_health): a trigger on a money table is disabled. The record is `<table>.<trigger>`.
-  | 'money_trigger_disabled';
+  | 'money_trigger_disabled'
+  // Security review CD-2: jobs_health itself refused (a grant lost, the migration missing), so the checks above are
+  // blind. The record is `jobs_health`.
+  | 'jobs_health_failed';
 
 export type AlertCause = 'error' | 'missing' | 'not_boolean' | 'timeout';
 

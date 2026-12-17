@@ -14,7 +14,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(210);
+SELECT plan(212);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -488,7 +488,16 @@ SELECT pg_temp.choose(10, 'a1');
 SELECT pg_temp.paycom(10);
 SELECT pg_temp.fn('a1', 'withdraw_application', pg_temp.app(10, 'a1'));
 SELECT pg_temp.age(10, 'start');
+-- CD-1: ten minutes past the start it is not stuck; two hours past, with the commission still carried, it is.
+CREATE TEMP TABLE r10_stuck AS SELECT coalesce((public.jobs_health() -> 'expiry_stuck' ->> 'TR')::int, 0) AS n;
+ALTER TABLE public.requests DISABLE TRIGGER requests_guard;
+UPDATE public.requests SET scheduled_start_at = now() - interval '2 hours' WHERE id = pg_temp.r(10);
+ALTER TABLE public.requests ENABLE TRIGGER requests_guard;
+SELECT is(coalesce((public.jobs_health() -> 'expiry_stuck' ->> 'TR')::int, 0), (SELECT n + 1 FROM r10_stuck),
+  'CD-1: jobs_health counts the OPEN request an hour past its start that still carries the commission');
 SELECT is(public.expire_windows() >= 1, true, 'AC-2.3: expire_windows finds the OPEN request with a carried commission past its start');
+SELECT is(coalesce((public.jobs_health() -> 'expiry_stuck' ->> 'TR')::int, 0), (SELECT n FROM r10_stuck),
+  'CD-1: and not once it was cancelled and refunded');
 SELECT is(pg_temp.st(10) || ' ' || pg_temp.refunds(10), 'CANCELLED 1 WITHDRAWN CANCELLED CANCELLED - 1 no_paid_pick:queued',
   'AC-2.3: cancelled, refunded once');
 SELECT ok((SELECT actor_id IS NULL FROM public.audit_log WHERE action = 'request.no_paid_pick' AND entity_id = pg_temp.r(10)::text),
