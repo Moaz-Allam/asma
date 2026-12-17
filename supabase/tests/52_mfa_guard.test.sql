@@ -91,7 +91,7 @@ SELECT pg_temp.as_aal2(pg_temp.u('ad'), 'SELECT public.mfa_clear()::text');
 SELECT is((SELECT count(*)::int FROM public.mfa_attempts WHERE user_id = pg_temp.u('ad')), 0, 'a right code (aal2) clears');
 
 -- ══ Old tries age out ═══════════════════════════════════════════════════════════
-INSERT INTO public.mfa_attempts (user_id, attempted_at) SELECT pg_temp.u('ad'), now() - interval '20 minutes' FROM generate_series(1, 6);
+INSERT INTO public.mfa_attempts (user_id, region, attempted_at) SELECT pg_temp.u('ad'), 'TR', now() - interval '20 minutes' FROM generate_series(1, 6);
 SELECT is(pg_temp.as_user(pg_temp.u('ad'), 'SELECT public.mfa_attempt()::text'), 'true', 'tries older than 15 minutes do not count');
 SELECT is((SELECT count(*)::int FROM public.mfa_attempts WHERE user_id = pg_temp.u('ad')), 1, 'and are pruned');
 
@@ -100,7 +100,7 @@ INSERT INTO auth.mfa_factors (id, user_id, friendly_name, factor_type, status, c
 VALUES (pg_temp.u('f1'), pg_temp.u('c1'), 'customer app', 'totp', 'verified', now(), now()),
        (pg_temp.u('f2'), pg_temp.u('ad'), 'admin app', 'totp', 'verified', now(), now());
 INSERT INTO auth.sessions (id, user_id, created_at, updated_at)
-VALUES (pg_temp.u('s1'), pg_temp.u('c1'), now(), now()), (pg_temp.u('s2'), pg_temp.u('ad'), now(), now());
+VALUES (pg_temp.u('e1'), pg_temp.u('c1'), now(), now()), (pg_temp.u('e2'), pg_temp.u('ad'), now(), now());
 SELECT ok(public.retention_candidates(1000) -> 'factors' @> jsonb_build_array(jsonb_build_object('id', pg_temp.u('f1'), 'user_id', pg_temp.u('c1')))
           AND NOT (public.retention_candidates(1000) -> 'factors' @> jsonb_build_array(jsonb_build_object('id', pg_temp.u('f2'), 'user_id', pg_temp.u('ad')))),
   'a customer''s app factor is listed for removal; the admin''s is kept');

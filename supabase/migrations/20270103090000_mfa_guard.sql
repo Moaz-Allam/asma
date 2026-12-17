@@ -14,6 +14,8 @@
 create table public.mfa_attempts (
   id            bigint generated always as identity primary key,
   user_id       uuid        not null references auth.users (id) on delete cascade,
+  -- D14: the admin's own region, from the profile.
+  region        text        not null references public.regions (code) on delete restrict,
   attempted_at  timestamptz not null default now()
 );
 
@@ -37,12 +39,14 @@ create function public.mfa_attempt()
   set search_path = ''
 as $$
 declare
-  v_user uuid := (select auth.uid());
+  v_user   uuid := (select auth.uid());
+  v_region text;
 begin
   if v_user is null then
     raise exception 'validation_failed';
   end if;
-  if not exists (select 1 from public.profiles p where p.id = v_user and p.role = 'admin') then
+  select p.region into v_region from public.profiles p where p.id = v_user and p.role = 'admin';
+  if not found then
     raise exception 'forbidden';
   end if;
   perform pg_advisory_xact_lock(hashtextextended('mfa_attempts:' || v_user::text, 0));
@@ -50,7 +54,7 @@ begin
   if (select count(*) from public.mfa_attempts a where a.user_id = v_user) >= 5 then
     return false;
   end if;
-  insert into public.mfa_attempts (user_id) values (v_user);
+  insert into public.mfa_attempts (user_id, region) values (v_user, v_region);
   return true;
 end;
 $$;
