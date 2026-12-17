@@ -2089,11 +2089,11 @@
     "hoursHint": "Whole hours, {min} to {max}.",
     "retry": "Retry the refund",
     "retryTitle": "Retry this refund?",
-    "retryBody": "The relay tries to refund {amount} again. It reads the payment first, so a refund that already reached the card is found and not made twice.",
+    "retryBody": "The relay tries to refund {amount} again. It reads the payment first, and iyzico refuses a refund beyond what was paid, but a refund made moments ago may not show yet: check the PSP panel first.",
     "retryConfirm": "Retry",
     "retryNote": "Note (why you retry)",
     "retries": "{count, plural, one {Retried once} other {Retried # times}}",
-    "causeRefused": "The payment provider refused the last try.",
+    "causeRefused": "The payment provider refused the last try. It may already have reached the card: check the PSP panel.",
     "causeUnknown": "The outcome of the last try is unknown (no answer, or a fault after the call).",
     "retryFirst": "Retry it first: the relay checks the payment before refunding."
   },

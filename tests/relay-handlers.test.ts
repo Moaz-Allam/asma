@@ -562,3 +562,37 @@ describe('a refund the PSP refused (D249)', () => {
     });
   });
 });
+
+describe('a refund admin retried (D249)', () => {
+  const claimed = (rows: unknown[]) => {
+    let served = false;
+    return () => {
+      if (served) return [];
+      served = true;
+      return rows;
+    };
+  };
+
+  it('an older row of a retried refund gives up without paging', async () => {
+    const { db } = scriptedDb({
+      claim_outbox: claimed([row('refund.request', { fee_refund_id: REFUND }, 6)]),
+      mark_refund_failed: { changed: false, status: 'queued', stale: true },
+      finish_outbox: {},
+    });
+    await runDrain({ db, psp: fakePsp().psp, worker: 'w' });
+    expect(alerts()).not.toContainEqual(['refund_failed', REFUND]);
+  });
+
+  it('the heartbeat does not page about stale refund rows', async () => {
+    const { db } = scriptedDb({
+      outbox_health: {
+        oldest_due_seconds: 0,
+        failed: [{ id: 'r9', kind: 'refund.request', region: 'TR', payload: { fee_refund_id: REFUND } }],
+        stale_refund_rows: ['r9'],
+      },
+      mark_refund_failed: {},
+    });
+    expect(await heartbeat(db)).toEqual({ stalled: false, failed: 1 });
+    expect(alerts()).toEqual([]);
+  });
+});

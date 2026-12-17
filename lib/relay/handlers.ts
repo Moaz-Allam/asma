@@ -303,10 +303,12 @@ export async function refundPayment(db: Db, psp: PspAdapter, row: OutboxRow): Pr
 export async function refundGaveUp(db: Db, row: OutboxRow, lastError?: string): Promise<void> {
   const refundId = row.payload.fee_refund_id;
   if (!isUuid(refundId)) return;
-  await call(db, 'mark_refund_failed', {
+  const marked = await call<{ stale?: boolean } | null>(db, 'mark_refund_failed', {
     p_fee_refund_id: refundId,
     p_cause: lastError === 'psp_refused' ? 'psp_refused' : 'unknown',
     p_outbox_id: row.id,
   });
+  // An older row of a refund admin retried changes nothing and pages no one.
+  if (marked?.stale === true) return;
   raiseAlert('refund_failed', { recordId: refundId, region: isRegion(row.region) ? row.region : undefined });
 }

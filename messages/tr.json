@@ -2089,11 +2089,11 @@
     "hoursHint": "Tam saat, {min} ile {max} arası.",
     "retry": "İadeyi yeniden dene",
     "retryTitle": "Bu iade yeniden denensin mi?",
-    "retryBody": "Sistem {amount} tutarını yeniden iade etmeyi dener. Önce ödemeyi okur; karta ulaşmış bir iade bulunur ve ikinci kez yapılmaz.",
+    "retryBody": "Sistem {amount} tutarını yeniden iade etmeyi dener. Önce ödemeyi okur ve iyzico ödenenden fazlasını iade etmez; ancak az önce yapılmış bir iade henüz görünmeyebilir: önce ödeme sağlayıcısı panelini kontrol edin.",
     "retryConfirm": "Yeniden dene",
     "retryNote": "Not (neden yeniden deniyorsunuz)",
     "retries": "{count, plural, one {Bir kez yeniden denendi} other {# kez yeniden denendi}}",
-    "causeRefused": "Ödeme sağlayıcısı son denemeyi reddetti.",
+    "causeRefused": "Ödeme sağlayıcısı son denemeyi reddetti. İade karta ulaşmış olabilir: ödeme sağlayıcısı panelini kontrol edin.",
     "causeUnknown": "Son denemenin sonucu bilinmiyor (yanıt yok ya da çağrıdan sonra bir hata).",
     "retryFirst": "Önce yeniden deneyin: sistem iade etmeden önce ödemeyi kontrol eder."
   },

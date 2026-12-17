@@ -2913,6 +2913,7 @@ export type Database = {
         Args: { p_payment_id: string; p_reason: string }
         Returns: Json
       }
+      admin_refund_states: { Args: { p_request_id: string }; Returns: Json }
       admin_report_detail: { Args: { p_report_id: string }; Returns: Json }
       admin_reports: { Args: { p_page: number; p_tab: string }; Returns: Json }
       admin_reports_open_count: { Args: never; Returns: number }
@@ -2933,6 +2934,10 @@ export type Database = {
         Returns: Json
       }
       admin_rerender_agreement: { Args: { p_id: string }; Returns: Json }
+      admin_retry_refund: {
+        Args: { p_note: string; p_refund_id: string }
+        Returns: Json
+      }
       admin_revenue: {
         Args: { p_from: string; p_grain: string; p_to: string }
         Returns: Json
@@ -3327,7 +3332,10 @@ export type Database = {
         Args: { p_attempt_id: string; p_token: string; p_url: string }
         Returns: Json
       }
-      mark_refund_failed: { Args: { p_fee_refund_id: string }; Returns: Json }
+      mark_refund_failed: {
+        Args: { p_cause?: string; p_fee_refund_id: string; p_outbox_id?: string }
+        Returns: Json
+      }
       message_digit_limit: { Args: never; Returns: number }
       message_has_contact_info: { Args: { p_text: string }; Returns: boolean }
       my_accepted_agreement: { Args: { p_request_id: string }; Returns: string }
