@@ -36,6 +36,11 @@ for (const locale of LOCALES) {
   }) => {
     const sends: { phone: string; channel: string }[] = [];
     await page.route(`${SUPABASE_ORIGIN}/auth/v1/otp**`, async (route) => {
+      // A CORS preflight is not a send.
+      if (route.request().method() !== 'POST') {
+        await route.fallback();
+        return;
+      }
       const body = (route.request().postDataJSON() ?? {}) as { phone?: string; channel?: string };
       sends.push({ phone: body.phone ?? '', channel: body.channel ?? 'sms' });
       if (body.channel === 'whatsapp') {
