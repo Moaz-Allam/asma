@@ -21,7 +21,7 @@ export type Enrolment = {
   secret: string;
 };
 
-export type VerifyResult = 'ok' | 'invalid_code' | 'no_factor';
+export type VerifyResult = 'ok' | 'invalid_code' | 'no_factor' | 'locked';
 
 /** The friendly name Auth stores with the factor; one per enrolment, so a retry never meets a name clash. */
 function factorName(): string {
@@ -61,10 +61,22 @@ function isCodeRefusal(error: { code?: string; status?: number }): boolean {
   );
 }
 
+/**
+ * R29 (D248): each try through our forms is counted in Postgres before it goes to Auth (`mfa_attempt`, at most 5 a
+ * quarter hour, serialised per user); a right code clears the count (`mfa_clear`, on the new aal2 token). A caller who
+ * calls Auth directly is not counted: only the Teams plan hook could, so Auth's per IP limit bounds that.
+ */
 async function challengeAndVerify(factorId: string, code: string): Promise<VerifyResult> {
   const supabase = await createSupabaseServer();
+  const allowed = await supabase.rpc('mfa_attempt');
+  if (allowed.error) throw allowed.error;
+  if (allowed.data !== true) return 'locked';
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
-  if (!error) return 'ok';
+  if (!error) {
+    // Best effort: an uncleared count expires within 15 minutes anyway.
+    await supabase.rpc('mfa_clear');
+    return 'ok';
+  }
   if (isCodeRefusal(error)) return 'invalid_code';
   throw error;
 }

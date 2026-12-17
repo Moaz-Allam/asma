@@ -24,6 +24,7 @@ type Enrolment = { factorId: string; qrCode: string; secret: string };
 
 const KNOWN_ERRORS = [
   'invalid_code',
+  'locked',
   'no_factor',
   'already_enrolled',
   'validation_failed',

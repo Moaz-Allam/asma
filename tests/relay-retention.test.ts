@@ -64,7 +64,7 @@ describe('the retention task (spec 0011-21 AC-6)', () => {
       p_documents: ['d1', 'd2', 'd3', 'd4'],
       p_photos: ['ph1'],
     });
-    expect(counts).toEqual({ signups: 1, files: 3, photos: 1, orphans: 2, failed: 1 });
+    expect(counts).toEqual({ signups: 1, files: 3, photos: 1, orphans: 2, factors: 0, failed: 1 });
   });
 
   it('logs counts only, never an id or a path', async () => {
@@ -80,7 +80,7 @@ describe('the retention task (spec 0011-21 AC-6)', () => {
     expect(mocks.log.info).toHaveBeenCalledTimes(1);
     const [event, ids] = mocks.log.info.mock.calls[0] ?? [];
     expect(event).toBe('retention_done');
-    expect(ids).toEqual({ code: 'signups:3:files:0:photos:0:orphans:0:failed:5' });
+    expect(ids).toEqual({ code: 'signups:3:files:0:photos:0:orphans:0:factors:0:failed:5' });
     expect(JSON.stringify(mocks.log.info.mock.calls)).not.toMatch(/u-old|p1\/|r9\/|d1/);
   });
 
@@ -94,7 +94,7 @@ describe('the retention task (spec 0011-21 AC-6)', () => {
     const counts = await runRetention(db, { deleteUser, remove });
     expect(deleteUser).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalledWith('retention_signup_due', expect.anything());
-    expect(counts).toEqual({ signups: 0, files: 0, photos: 0, orphans: 0, failed: 0 });
+    expect(counts).toEqual({ signups: 0, files: 0, photos: 0, orphans: 0, factors: 0, failed: 0 });
   });
 
   it('is wired as a relay task, scheduled daily, and kicked by name', () => {

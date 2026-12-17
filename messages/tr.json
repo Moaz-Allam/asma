@@ -372,8 +372,12 @@
         "network": "Sunucuya ulaşamadık. Hiçbir şey değişmedi. Bağlantınızı kontrol edip tekrar deneyin.",
         "bad_credentials": "Mevcut şifre doğru değil.",
         "bot_check_failed": "Güvenlik kontrolü geçilemedi. Tekrar deneyin.",
-        "limit_ip": "Bu bağlantıdan çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar deneyin."
-      }
+        "limit_ip": "Bu bağlantıdan çok fazla deneme yapıldı. Birkaç dakika bekleyip tekrar deneyin.",
+        "bad_code": "Kod yanlış ya da süresi dolmuş. Uygulamadaki en yeni kodu yazın.",
+        "locked": "Çok fazla yanlış kod girildi. 15 dakika bekleyin, sonra en yeni kodla tekrar deneyin."
+      },
+      "codeLabel": "Doğrulama uygulamanızdaki kod",
+      "codeHint": "Hesabınızda uygulama adımı açık; şifre değiştirmek için uygulamadaki en yeni altı haneli kod gerekir."
     },
     "noticesInApp": "Her bildirim ayrıca bildirimlerinizde de görünür."
   },
@@ -2975,7 +2979,8 @@
       "already_enrolled": "Bir doğrulama uygulaması zaten kurulu. Sayfayı yenileyin.",
       "validation_failed": "Uygulamanın gösterdiği altı haneyi yazın.",
       "unauthorized": "Oturumunuz sona erdi. Yeniden giriş yapın.",
-      "action_failed": "Bir sorun oluştu. Biraz sonra yeniden deneyin."
+      "action_failed": "Bir sorun oluştu. Biraz sonra yeniden deneyin.",
+      "locked": "Çok fazla yanlış kod girildi. 15 dakika bekleyin, sonra en yeni kodla tekrar deneyin."
     }
   }
 }
