@@ -10,6 +10,7 @@ import {
   extendDeadline,
   markRefundDone,
   refundFee,
+  retryRefund,
   showAddress,
 } from '@/lib/admin-requests';
 import {
@@ -54,6 +55,17 @@ export const adminMarkRefundDoneAction = guardedAction(
   { name: 'adminMarkRefundDone', access: ADMIN, schema: RefundDoneInput },
   async (input): Promise<AdminMoveData | ReturnType<typeof fail>> => {
     const outcome = await markRefundDone(input);
+    if (!outcome.ok) return fail(KNOWN.includes(outcome.code) ? outcome.code : 'action_failed');
+    revalidatePath('/', 'layout');
+    return { replayed: outcome.replayed };
+  },
+);
+
+/** D249: retry a failed refund through the relay, with a note (R17, S12-2). */
+export const adminRetryRefundAction = guardedAction(
+  { name: 'adminRetryRefund', access: ADMIN, schema: RefundDoneInput },
+  async (input): Promise<AdminMoveData | ReturnType<typeof fail>> => {
+    const outcome = await retryRefund(input);
     if (!outcome.ok) return fail(KNOWN.includes(outcome.code) ? outcome.code : 'action_failed');
     revalidatePath('/', 'layout');
     return { replayed: outcome.replayed };

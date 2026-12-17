@@ -2030,7 +2030,9 @@
       "already_extended": "This deadline was already extended once.",
       "deadline_after_start": "That would pass the job start. Choose fewer hours.",
       "already_cleared": "This flag is already cleared.",
-      "not_available": "The address shows only after contacts were shared."
+      "not_available": "The address shows only after contacts were shared.",
+      "retry_first": "Retry the refund first. Record it as done by hand only if the retry fails too.",
+      "retry_limit": "This refund was retried 5 times. Check the PSP panel and record it by hand."
     },
     "listTitle": "Requests",
     "listIntro": "Every region, newest first. No names, phones or addresses here.",
@@ -2084,7 +2086,16 @@
     "addressConfirm": "Show",
     "addressLine": "Street address",
     "flagClear": "Clear flag",
-    "hoursHint": "Whole hours, {min} to {max}."
+    "hoursHint": "Whole hours, {min} to {max}.",
+    "retry": "Retry the refund",
+    "retryTitle": "Retry this refund?",
+    "retryBody": "The relay tries to refund {amount} again. It reads the payment first, so a refund that already reached the card is found and not made twice.",
+    "retryConfirm": "Retry",
+    "retryNote": "Note (why you retry)",
+    "retries": "{count, plural, one {Retried once} other {Retried # times}}",
+    "causeRefused": "The payment provider refused the last try.",
+    "causeUnknown": "The outcome of the last try is unknown (no answer, or a fault after the call).",
+    "retryFirst": "Retry it first: the relay checks the payment before refunding."
   },
   "Email": {
     "shell": {

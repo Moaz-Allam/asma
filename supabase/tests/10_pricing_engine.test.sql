@@ -536,6 +536,9 @@ SELECT set_eq(
         AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = p.oid AND d.deptype = 'e') $$,
   $$ VALUES ('public.accept_provider_docs_consent(text)'),
             ('public.admin_mark_refund_done(uuid, text)'),
+            -- D249: retry a failed refund, and read its cause and retries.
+            ('public.admin_retry_refund(uuid, text)'),
+            ('public.admin_refund_states(uuid)'),
             ('public.admin_may_read(uuid, text)'),
             ('public.admin_refund_fee(uuid, text)'),
             ('public.admin_request_detail(uuid)'),

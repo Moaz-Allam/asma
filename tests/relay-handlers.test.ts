@@ -471,7 +471,12 @@ describe('drain (AC-0, R-3, AC-19)', () => {
       finish_outbox: {},
     });
     await runDrain({ db, psp: fakePsp().psp, worker: 'w' });
-    expect(calls.find((c) => c.fn === 'mark_refund_failed')?.args).toEqual({ p_fee_refund_id: REFUND });
+    // D249: with the cause of the last try and the row that ended, so only the refund's current row fails it.
+    expect(calls.find((c) => c.fn === 'mark_refund_failed')?.args).toEqual({
+      p_fee_refund_id: REFUND,
+      p_cause: 'unknown',
+      p_outbox_id: ROW,
+    });
     expect(alerts()).toContainEqual(['refund_failed', REFUND]);
   });
 
@@ -523,12 +528,37 @@ describe('heartbeat (AC-13, R-12)', () => {
       ['outbox_failed', ROW],
       ['refund_failed', REFUND],
     ]);
-    expect(calls.find((c) => c.fn === 'mark_refund_failed')?.args).toEqual({ p_fee_refund_id: REFUND });
+    expect(calls.find((c) => c.fn === 'mark_refund_failed')?.args).toEqual({
+      p_fee_refund_id: REFUND,
+      p_outbox_id: 'r2',
+    });
   });
 
   it('a healthy outbox alerts nothing', async () => {
     const { db } = scriptedDb({ outbox_health: { oldest_due_seconds: 300, failed: [] } });
     expect(await heartbeat(db)).toEqual({ stalled: false, failed: 0 });
     expect(alerts()).toEqual([]);
+  });
+});
+
+describe('a refund the PSP refused (D249)', () => {
+  it('records psp_refused as the cause when the last try was a clear refusal', async () => {
+    const { refundGaveUp } = await import('@/lib/relay/handlers');
+    const calls: { fn: string; args: unknown }[] = [];
+    const db = {
+      rpc: async (fn: string, args: unknown) => {
+        calls.push({ fn, args });
+        return { data: {}, error: null };
+      },
+    } as unknown as Parameters<typeof refundGaveUp>[0];
+    await refundGaveUp(
+      db,
+      row('refund.request', { fee_refund_id: REFUND }, 6) as Parameters<typeof refundGaveUp>[1],
+      'psp_refused',
+    );
+    expect(calls[0]).toEqual({
+      fn: 'mark_refund_failed',
+      args: { p_fee_refund_id: REFUND, p_cause: 'psp_refused', p_outbox_id: ROW },
+    });
   });
 });

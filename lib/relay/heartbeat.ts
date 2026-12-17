@@ -31,7 +31,8 @@ export async function heartbeat(db: Db): Promise<{ stalled: boolean; failed: num
     const refundId = row.payload.fee_refund_id;
     if (row.kind === 'refund.request' && typeof refundId === 'string') {
       try {
-        await call(db, 'mark_refund_failed', { p_fee_refund_id: refundId });
+        // D249: only the refund's current relay row may fail it; an older failed row is a no op.
+        await call(db, 'mark_refund_failed', { p_fee_refund_id: refundId, p_outbox_id: row.id });
       } catch {
         // Alerted below either way.
       }

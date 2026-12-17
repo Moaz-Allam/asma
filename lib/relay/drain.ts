@@ -86,10 +86,10 @@ async function runHandler(db: Db, psp: PspAdapter, row: OutboxRow): Promise<Outc
   }
 }
 
-async function giveUp(db: Db, row: OutboxRow): Promise<void> {
+async function giveUp(db: Db, row: OutboxRow, lastError: string): Promise<void> {
   try {
     if (row.kind === 'checkout.initialize') await initializeGaveUp(db, row);
-    if (row.kind === 'refund.request') await refundGaveUp(db, row);
+    if (row.kind === 'refund.request') await refundGaveUp(db, row, lastError);
     if (row.kind === 'agreement.render') await agreementGaveUp(db, row);
   } catch {
     // The heartbeat covers it: the failed row is alerted there (R-12).
@@ -112,7 +112,7 @@ async function runRow(
     log.warn('outbox_unfinished', { request_id: row.id, region });
     return 'unfinished';
   }
-  if (!outcome.ok && row.attempts >= MAX_TRIES) await giveUp(db, row);
+  if (!outcome.ok && row.attempts >= MAX_TRIES) await giveUp(db, row, outcome.error);
   if (!outcome.ok) log.warn('outbox_retry', { request_id: row.id, region });
   try {
     const finished = await call<{ stale?: boolean }>(db, 'finish_outbox', {

@@ -2030,7 +2030,9 @@
       "already_extended": "Bu süre zaten bir kez uzatıldı.",
       "deadline_after_start": "Bu, işin başlangıcını geçer. Daha az saat seçin.",
       "already_cleared": "Bu işaret zaten kaldırıldı.",
-      "not_available": "Adres yalnızca iletişim bilgileri paylaşıldıktan sonra görünür."
+      "not_available": "Adres yalnızca iletişim bilgileri paylaşıldıktan sonra görünür.",
+      "retry_first": "Önce iadeyi yeniden deneyin. Yalnızca yeniden deneme de başarısız olursa elle yapıldı olarak kaydedin.",
+      "retry_limit": "Bu iade 5 kez yeniden denendi. Ödeme sağlayıcısı panelini kontrol edip elle kaydedin."
     },
     "listTitle": "Talepler",
     "listIntro": "Tüm bölgeler, en yenisi önce. Burada ad, telefon ve adres yok.",
@@ -2084,7 +2086,16 @@
     "addressConfirm": "Göster",
     "addressLine": "Açık adres",
     "flagClear": "İşareti kaldır",
-    "hoursHint": "Tam saat, {min} ile {max} arası."
+    "hoursHint": "Tam saat, {min} ile {max} arası.",
+    "retry": "İadeyi yeniden dene",
+    "retryTitle": "Bu iade yeniden denensin mi?",
+    "retryBody": "Sistem {amount} tutarını yeniden iade etmeyi dener. Önce ödemeyi okur; karta ulaşmış bir iade bulunur ve ikinci kez yapılmaz.",
+    "retryConfirm": "Yeniden dene",
+    "retryNote": "Not (neden yeniden deniyorsunuz)",
+    "retries": "{count, plural, one {Bir kez yeniden denendi} other {# kez yeniden denendi}}",
+    "causeRefused": "Ödeme sağlayıcısı son denemeyi reddetti.",
+    "causeUnknown": "Son denemenin sonucu bilinmiyor (yanıt yok ya da çağrıdan sonra bir hata).",
+    "retryFirst": "Önce yeniden deneyin: sistem iade etmeden önce ödemeyi kontrol eder."
   },
   "Email": {
     "shell": {

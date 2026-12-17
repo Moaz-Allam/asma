@@ -436,7 +436,8 @@ describe('AC-7: refund once, without an idempotency key', () => {
       reference: REFUND,
     };
     await adapter.refundPayment(input);
-    expect(await code(adapter.refundPayment(input))).toBe('psp_error');
+    // D249: a refusal under reporting lag still reads as psp_refused, which is why that cause stays advisory.
+    expect(await code(adapter.refundPayment(input))).toBe('psp_refused');
     expect(sim.payment(result.pspPaymentId)?.refunds).toEqual([12_340]);
     lag.reportingLag = false;
   });
@@ -458,7 +459,7 @@ describe('AC-7: refund once, without an idempotency key', () => {
           reference: REFUND,
         }),
       ),
-    ).toBe('psp_error');
+    ).toBe('psp_refused');
   });
 
   it('a payment the report does not list yet is tried again (X-3)', async () => {

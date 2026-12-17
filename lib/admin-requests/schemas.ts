@@ -164,6 +164,20 @@ export const AdminRefundResult = z
   .strict();
 
 /** `admin_mark_refund_done()` (AC-9, R-10): the journal posted, absent on a replay. */
+/** D249: why each refund failed and how often admin retried it (`admin_refund_states`). */
+export const AdminRefundStates = z.array(
+  z
+    .object({
+      id: Id,
+      fail_cause: z.enum(['psp_refused', 'unknown']).nullable(),
+      retries: z.number().int().min(0).max(5),
+    })
+    .strict(),
+);
+export type AdminRefundState = z.infer<typeof AdminRefundStates>[number];
+
+export const AdminRetryResult = z.object({ status: z.literal('ok'), replayed: z.boolean() }).strict();
+
 export const AdminRefundDoneResult = z
   .object({ status: z.literal('ok'), replayed: z.boolean(), journal_id: Id.optional() })
   .strict();
