@@ -372,8 +372,12 @@
         "network": "We could not reach the server. Nothing changed. Check your connection and try again.",
         "bad_credentials": "The current password is not right.",
         "bot_check_failed": "The security check did not pass. Try again.",
-        "limit_ip": "Too many attempts from this connection. Wait a few minutes and try again."
-      }
+        "limit_ip": "Too many attempts from this connection. Wait a few minutes and try again.",
+        "bad_code": "That code is wrong or has expired. Type the newest code from the app.",
+        "locked": "Too many wrong codes. Wait 15 minutes, then try again with the newest code."
+      },
+      "codeLabel": "Code from your authenticator app",
+      "codeHint": "Your account has the app step on, so a password change needs the newest six digit code from the app."
     },
     "noticesInApp": "Every notice also appears in your notifications."
   },
@@ -2030,7 +2034,9 @@
       "already_extended": "This deadline was already extended once.",
       "deadline_after_start": "That would pass the job start. Choose fewer hours.",
       "already_cleared": "This flag is already cleared.",
-      "not_available": "The address shows only after contacts were shared."
+      "not_available": "The address shows only after contacts were shared.",
+      "retry_first": "Retry the refund first. Record it as done by hand only if the retry fails too.",
+      "retry_limit": "This refund was retried 5 times. Check the PSP panel and record it by hand."
     },
     "listTitle": "Requests",
     "listIntro": "Every region, newest first. No names, phones or addresses here.",
@@ -2084,7 +2090,16 @@
     "addressConfirm": "Show",
     "addressLine": "Street address",
     "flagClear": "Clear flag",
-    "hoursHint": "Whole hours, {min} to {max}."
+    "hoursHint": "Whole hours, {min} to {max}.",
+    "retry": "Retry the refund",
+    "retryTitle": "Retry this refund?",
+    "retryBody": "The relay tries to refund {amount} again. It reads the payment first, and iyzico refuses a refund beyond what was paid, but a refund made moments ago may not show yet: check the PSP panel first.",
+    "retryConfirm": "Retry",
+    "retryNote": "Note (why you retry)",
+    "retries": "{count, plural, one {Retried once} other {Retried # times}}",
+    "causeRefused": "The payment provider refused the last try. It may already have reached the card: check the PSP panel.",
+    "causeUnknown": "The outcome of the last try is unknown (no answer, or a fault after the call).",
+    "retryFirst": "Retry it first: the relay checks the payment before refunding."
   },
   "Email": {
     "shell": {
@@ -2975,7 +2990,8 @@
       "already_enrolled": "An authenticator app is already set up. Reload the page.",
       "validation_failed": "Type the six digits the app shows.",
       "unauthorized": "Your session has ended. Sign in again.",
-      "action_failed": "Something went wrong. Try again in a moment."
+      "action_failed": "Something went wrong. Try again in a moment.",
+      "locked": "Too many wrong codes. Wait 15 minutes, then try again with the newest code."
     }
   }
 }

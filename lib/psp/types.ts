@@ -19,6 +19,12 @@ export type PspErrorCode =
   | 'psp_timeout'
   /** The PSP refused or failed the call; the outbox schedule tries again. */
   | 'psp_error'
+  /**
+   * D249: the PSP answered a refund with a clear refusal, after the payment's read showed no refund. Retried like
+   * `psp_error`; when the last try ends this way the refund's cause is `psp_refused` (advisory: under reporting lag it
+   * can still mean "already refunded").
+   */
+  | 'psp_refused'
   /** A refund of another amount already exists for the payment (AC-11). */
   | 'reconcile_mismatch'
   /** A webhook whose signature does not verify (AC-9). */

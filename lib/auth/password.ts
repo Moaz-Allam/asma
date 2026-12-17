@@ -6,6 +6,7 @@ import {
   setPasswordFailure,
   type Failure,
   type PasswordSignInError,
+  type SecondStepError,
   type SetPasswordError,
 } from './auth-errors';
 import { COMMON_PASSWORDS } from './common-passwords';
@@ -118,10 +119,46 @@ export async function changePassword(
   current: string,
   next: string,
   captchaToken: string,
-): Promise<PasswordResult<PasswordSignInError | SetPasswordError>> {
+  secondStepCode?: string,
+): Promise<PasswordResult<PasswordSignInError | SetPasswordError | SecondStepError>> {
   const signedIn = await signInWithPassword(phone, current, captchaToken);
   if (!signedIn.ok) return signedIn;
+  if (secondStepCode !== undefined) {
+    const stepped = await stepUp(secondStepCode);
+    if (!stepped.ok) return stepped;
+  }
   return setPassword(next);
+}
+
+/**
+ * R29 (D248, review S21-4): once an admin's app factor is verified, Auth changes a password only on an `aal2`
+ * session, and the sign in above returns `aal1`. The code from the app lifts it, under the same cap as the second step
+ * page: the try is counted before it goes to Auth (`mfa_attempt`), a right code clears the count (`mfa_clear`).
+ */
+async function stepUp(code: string): Promise<PasswordResult<SecondStepError | SetPasswordError>> {
+  try {
+    const supabase = createSupabaseBrowser();
+    const listed = await supabase.auth.mfa.listFactors();
+    const factor = listed.data?.totp.find((f) => f.status === 'verified');
+    if (listed.error || !factor) return { ok: false, error: 'bad_code', report: listed.error !== null };
+    const allowed = await supabase.rpc('mfa_attempt');
+    if (allowed.error) return { ok: false, error: 'network', report: true };
+    if (allowed.data !== true) return { ok: false, error: 'locked', report: false };
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+    if (!error) {
+      await supabase.rpc('mfa_clear');
+      return { ok: true };
+    }
+    const refused =
+      error.code === 'mfa_verification_failed' ||
+      error.code === 'mfa_challenge_expired' ||
+      error.code === 'mfa_factor_not_found';
+    return refused
+      ? { ok: false, error: 'bad_code', report: false }
+      : { ok: false, error: 'network', report: true };
+  } catch {
+    return { ok: false, error: 'network', report: false };
+  }
 }
 
 /** After any set or change: every other session ends. Retried once; false when both tries failed. */

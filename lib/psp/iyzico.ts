@@ -214,8 +214,9 @@ export function createIyzicoAdapter(config: IyzicoConfig): PspAdapter {
       return { pspRefundId, existing: false };
     }
     if (errorCode(refunded) !== SAME_DAY_CODE || request.amount !== facts.amount) {
-      // X-3: refused (an over refund included); the next try reads the payment again.
-      throw new PspError('psp_error');
+      // X-3: refused (an over refund included); the next try reads the payment again. D249: its own code, so a
+      // refund that ends here is told apart from one whose outcome is unknown.
+      throw new PspError('psp_refused');
     }
     const cancelled = await iyzicoCall(config, deadline, {
       method: 'POST',

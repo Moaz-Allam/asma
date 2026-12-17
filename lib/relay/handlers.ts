@@ -296,10 +296,19 @@ export async function refundPayment(db: Db, psp: PspAdapter, row: OutboxRow): Pr
   return DONE;
 }
 
-/** The last try of a refund row failed: the refund is marked failed and alerted (AC-11). */
-export async function refundGaveUp(db: Db, row: OutboxRow): Promise<void> {
+/**
+ * The last try of a refund row failed: the refund is marked failed and alerted (AC-11). D249: with its cause, a clear
+ * PSP refusal or an unknown outcome, and only for the refund's current relay row (a retry's own).
+ */
+export async function refundGaveUp(db: Db, row: OutboxRow, lastError?: string): Promise<void> {
   const refundId = row.payload.fee_refund_id;
   if (!isUuid(refundId)) return;
-  await call(db, 'mark_refund_failed', { p_fee_refund_id: refundId });
+  const marked = await call<{ stale?: boolean } | null>(db, 'mark_refund_failed', {
+    p_fee_refund_id: refundId,
+    p_cause: lastError === 'psp_refused' ? 'psp_refused' : 'unknown',
+    p_outbox_id: row.id,
+  });
+  // An older row of a refund admin retried changes nothing and pages no one.
+  if (marked?.stale === true) return;
   raiseAlert('refund_failed', { recordId: refundId, region: isRegion(row.region) ? row.region : undefined });
 }

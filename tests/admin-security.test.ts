@@ -18,6 +18,8 @@ const m = vi.hoisted(() => ({
 
 vi.mock('@/lib/db/server', () => ({
   createSupabaseServer: async () => ({
+    // R29: every try is allowed (mfa_attempt), and the clear answers nothing.
+    rpc: async () => ({ data: true, error: null }),
     auth: {
       mfa: {
         listFactors: m.listFactors,

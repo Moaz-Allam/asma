@@ -14,11 +14,14 @@ export async function PasswordSection({
   phone,
   siteKey,
   nonce,
+  needsCode = false,
 }: {
   state: PasswordSectionState;
   phone: string;
   siteKey: string | undefined;
   nonce: string | undefined;
+  /** R29 (D248): an admin with a verified authenticator app factor types its code to change the password. */
+  needsCode?: boolean;
 }) {
   const t = await getTranslations('Account.password');
 
@@ -54,7 +57,7 @@ export async function PasswordSection({
           {state.changedLabel ? t('lastChanged', { when: state.changedLabel }) : t('lastChangedUnknown')}
         </p>
       </div>
-      <ChangePasswordForm phone={phone} siteKey={siteKey} nonce={nonce} />
+      <ChangePasswordForm phone={phone} siteKey={siteKey} nonce={nonce} needsCode={needsCode} />
     </section>
   );
 }

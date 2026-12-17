@@ -14,7 +14,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(193);
+SELECT plan(208);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -582,6 +582,43 @@ CREATE TEMP TABLE r15_refund AS SELECT id FROM public.fee_refunds WHERE fee_paym
 SELECT is(pg_temp.call_as('ad', format('SELECT public.admin_mark_refund_done(%L, %L)::text', (SELECT id FROM r15_refund), 'Refunded in the panel, ref 123')),
   'invalid_state', 'R-10: only a refund the relay marked failed');
 SELECT public.mark_refund_failed((SELECT id FROM r15_refund));
+-- D249: retry through the relay before anything is done by hand.
+SELECT is(pg_temp.call_as('ad', format('SELECT public.admin_mark_refund_done(%L, %L)::text', (SELECT id FROM r15_refund), 'Refunded in the panel, ref 123')),
+  'retry_first', 'D249: done by hand only after a retry');
+SELECT is((SELECT fail_cause FROM public.fee_refunds WHERE id = (SELECT id FROM r15_refund)), 'unknown', 'D249: a give up with no cause is unknown');
+SELECT is(pg_temp.call_as('c1', format('SELECT public.admin_retry_refund(%L, %L)::text', (SELECT id FROM r15_refund), 'Retry after the outage')),
+  'forbidden', 'D249: only admin retries');
+SELECT is(pg_temp.call_as('ad', format('SELECT public.admin_retry_refund(%L, %L)::text', (SELECT id FROM r15_refund), 'Retry after the outage')),
+  'invalid_state', 'D249: no retry while a relay row for the refund is still live');
+UPDATE public.outbox_events SET status = 'failed' WHERE idempotency_key = 'refund:' || (SELECT id FROM r15_refund);
+SELECT is((pg_temp.call_as('ad', format('SELECT public.admin_retry_refund(%L, %L)::text', (SELECT id FROM r15_refund), 'Retry after the outage')))::jsonb ->> 'replayed',
+  'false', 'D249: admin retries a failed refund');
+SELECT is((SELECT x.status || ' ' || x.retries || ' ' || coalesce(x.fail_cause, '-') FROM public.fee_refunds x WHERE x.id = (SELECT id FROM r15_refund)),
+  'queued 1 -', 'D249: the refund is queued again, one retry');
+SELECT is((SELECT count(*)::int FROM public.outbox_events WHERE idempotency_key = 'refund:' || (SELECT id FROM r15_refund) || ':retry:1'),
+  1, 'D249: a new relay row for the retry');
+SELECT is((pg_temp.call_as('ad', format('SELECT public.admin_retry_refund(%L, %L)::text', (SELECT id FROM r15_refund), 'Retry after the outage')))::jsonb ->> 'replayed',
+  'true', 'D249: a retry of a queued refund is a replay');
+SELECT is(public.mark_refund_failed((SELECT id FROM r15_refund), 'psp_refused',
+            (SELECT id FROM public.outbox_events WHERE idempotency_key = 'refund:' || (SELECT id FROM r15_refund))) ->> 'stale',
+  'true', 'D249: an older relay row cannot fail the retried refund');
+SELECT is(public.mark_refund_failed((SELECT id FROM r15_refund), 'psp_refused',
+            (SELECT id FROM public.outbox_events WHERE idempotency_key = 'refund:' || (SELECT id FROM r15_refund) || ':retry:1')) ->> 'changed',
+  'true', 'D249: the retry''s own row fails it');
+SELECT is((SELECT fail_cause FROM public.fee_refunds WHERE id = (SELECT id FROM r15_refund)), 'psp_refused', 'D249: the cause is kept');
+SELECT is(pg_temp.err(format('UPDATE public.fee_refunds SET retries = 3 WHERE id = %L', (SELECT id FROM r15_refund))), 'fee_refund_immutable',
+  'D249: retries move only by one, on a retry');
+-- The heartbeat sweeps the two older failed rows after a second retry: the refund stays queued.
+UPDATE public.outbox_events SET status = 'failed', alerted_at = NULL WHERE idempotency_key = 'refund:' || (SELECT id FROM r15_refund) || ':retry:1';
+SELECT pg_temp.call_as('ad', format('SELECT public.admin_retry_refund(%L, %L)::text', (SELECT id FROM r15_refund), 'Second retry after the outage'));
+CREATE TEMP TABLE r15_health AS SELECT public.outbox_health() AS j;
+SELECT is((SELECT jsonb_array_length(j -> 'stale_refund_rows') FROM r15_health), 2, 'D249: both older rows are named stale');
+SELECT is((SELECT x.status || ' ' || x.retries FROM public.fee_refunds x WHERE x.id = (SELECT id FROM r15_refund)),
+  'queued 2', 'D249: the sweep leaves the retried refund queued');
+SELECT public.mark_refund_failed((SELECT id FROM r15_refund), 'unknown',
+  (SELECT id FROM public.outbox_events WHERE idempotency_key = 'refund:' || (SELECT id FROM r15_refund) || ':retry:2'));
+SELECT is(pg_temp.err(format('SELECT public.mark_refund_failed(%L, %L)', (SELECT id FROM r15_refund), 'maybe')), 'validation_failed',
+  'D249: only the two causes');
 SELECT is(pg_temp.call_as('c1', format('SELECT public.admin_mark_refund_done(%L, %L)::text', (SELECT id FROM r15_refund), 'Refunded in the panel, ref 123')),
   'forbidden', 'R-10: only admin');
 SELECT is(pg_temp.call_as('ad', format('SELECT public.admin_mark_refund_done(%L, %L)::text', (SELECT id FROM r15_refund), 'done')),
@@ -782,7 +819,7 @@ BEGIN
       SELECT k, x.request_id, v_rev, x.reason FROM public.fee_refunds x
        WHERE x.request_id = pg_temp.r(v_p) AND x.kind = 'fee' AND x.reason <> 'admin_refund' AND NOT (x.id = ANY (v_ids));
     EXCEPTION WHEN raise_exception THEN
-      IF sqlerrm NOT IN ('invalid_state', 'not_found', 'not_choosable', 'offer_unavailable', 'provider_not_eligible',
+      IF sqlerrm NOT IN ('invalid_state', 'not_found', 'retry_first', 'not_choosable', 'offer_unavailable', 'provider_not_eligible',
                          'not_cancellable', 'checkout_open', 'already_paid', 'deadline_passed', 'too_many_checkouts') THEN
         INSERT INTO prop_err VALUES (k, v_op, sqlerrm);
       END IF;

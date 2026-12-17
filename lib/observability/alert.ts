@@ -90,7 +90,11 @@ export type AlertReason =
   // Spec 0011-21 AC-1 (security review): an admin account enrolled an authenticator app. Expected once per admin; any
   // other enrolment (a lost phone recovered, or a first factor in the wrong hands) is for the owner to check. The
   // record is the admin's user id.
-  | 'admin_factor_enrolled';
+  | 'admin_factor_enrolled'
+  // R29 (D248): the daily retention task removed an authenticator factor from an account that is not an admin and
+  // ended its sessions. A factor there means someone enrolled it from that account's session: check who. The record is
+  // the account's user id.
+  | 'stray_factor_removed';
 
 export type AlertCause = 'error' | 'missing' | 'not_boolean' | 'timeout';
 

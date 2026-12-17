@@ -59,6 +59,9 @@ export type PasswordSignInError = 'bad_credentials' | 'bot_check_failed' | 'limi
 /** Spec 0012 AC-5: setting or changing a password. */
 export type SetPasswordError = 'weak_password' | 'same_password' | 'reauth_needed' | 'network';
 
+/** R29 (D248): the authenticator code an admin's password change needs once the app factor is on. */
+export type SecondStepError = 'bad_code' | 'locked';
+
 export function passwordSignInFailure(error: AuthFailure): Failure<PasswordSignInError> {
   if (isDropped(error)) return { error: 'network', report: false };
   // An unknown phone, a wrong password and an account with no password yet all answer one of these two.

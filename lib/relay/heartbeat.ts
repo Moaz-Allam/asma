@@ -20,6 +20,8 @@ export const STALLED_AFTER_SECONDS = 5 * 60;
 type Health = {
   oldest_due_seconds: number;
   failed: { id: string; kind: string; region: string; payload: Record<string, unknown> }[];
+  /** D249: failed refund rows superseded by an admin retry; `outbox_health` left their refund alone. */
+  stale_refund_rows?: string[];
 };
 
 export async function heartbeat(db: Db): Promise<{ stalled: boolean; failed: number }> {
@@ -30,8 +32,11 @@ export async function heartbeat(db: Db): Promise<{ stalled: boolean; failed: num
     const region = isRegion(row.region) ? row.region : undefined;
     const refundId = row.payload.fee_refund_id;
     if (row.kind === 'refund.request' && typeof refundId === 'string') {
+      // An older row of a refund admin retried: nothing to page about.
+      if (health.stale_refund_rows?.includes(row.id)) continue;
       try {
-        await call(db, 'mark_refund_failed', { p_fee_refund_id: refundId });
+        // D249: only the refund's current relay row may fail it; an older failed row is a no op.
+        await call(db, 'mark_refund_failed', { p_fee_refund_id: refundId, p_outbox_id: row.id });
       } catch {
         // Alerted below either way.
       }
