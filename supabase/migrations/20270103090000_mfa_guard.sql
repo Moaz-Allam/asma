@@ -38,8 +38,9 @@ $$;
 revoke all on function public.mfa_locked() from public, anon, authenticated, service_role;
 grant execute on function public.mfa_locked() to authenticated;
 
--- A right code clears the caller's failures; a wrong one is recorded (at most 20 kept a quarter hour, so a script
--- cannot grow the table) and rows older than a day go. Answers whether the caller is locked now.
+-- A right code clears the caller's failures, but only on an aal2 token: the session a right code just produced, so a
+-- direct call cannot wipe the count. A wrong one is recorded (at most 20 kept a quarter hour, so a script cannot grow
+-- the table) and rows older than a day go. Answers whether the caller is locked now.
 create function public.mfa_record(p_ok boolean)
   returns boolean
   language plpgsql
@@ -49,12 +50,13 @@ create function public.mfa_record(p_ok boolean)
 as $$
 declare
   v_user  uuid := (select auth.uid());
+  v_aal2  boolean := coalesce((select auth.jwt() ->> 'aal'), '') = 'aal2';
 begin
   if v_user is null or p_ok is null then
     raise exception 'validation_failed';
   end if;
   delete from public.mfa_failures f
-   where f.user_id = v_user and (p_ok or f.failed_at < now() - interval '1 day');
+   where f.user_id = v_user and ((p_ok and v_aal2) or f.failed_at < now() - interval '1 day');
   if not p_ok and (select count(*) from public.mfa_failures f
                     where f.user_id = v_user and f.failed_at > now() - interval '15 minutes') < 20 then
     insert into public.mfa_failures (user_id) values (v_user);

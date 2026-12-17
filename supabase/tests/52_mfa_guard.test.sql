@@ -2,7 +2,7 @@
 -- of app factors on accounts that are not admins.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
-SELECT plan(16);
+SELECT plan(17);
 
 CREATE FUNCTION pg_temp.u(p text) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
   SELECT ('00000000-0000-0000-0000-0000005200' || p)::uuid $$;
@@ -13,6 +13,23 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claims',
     coalesce(jsonb_build_object('sub', p_user, 'role', 'authenticated'), jsonb_build_object('role', 'authenticated'))::text, true);
+  SET LOCAL ROLE authenticated;
+  BEGIN
+    EXECUTE p_sql INTO v;
+    v := coalesce(v, 'none');
+  EXCEPTION
+    WHEN raise_exception THEN v := sqlerrm;
+    WHEN others THEN v := sqlstate;
+  END;
+  RESET ROLE;
+  RETURN v;
+END $$;
+
+CREATE FUNCTION pg_temp.as_aal2(p_user uuid, p_sql text) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE
+  v text;
+BEGIN
+  PERFORM set_config('request.jwt.claims', jsonb_build_object('sub', p_user, 'role', 'authenticated', 'aal', 'aal2')::text, true);
   SET LOCAL ROLE authenticated;
   BEGIN
     EXECUTE p_sql INTO v;
@@ -66,7 +83,9 @@ SELECT is(pg_temp.as_user(pg_temp.u('c1'), 'SELECT public.mfa_record(false)::tex
 SELECT is(pg_temp.as_user(pg_temp.u('ad'), 'SELECT public.mfa_locked()::text'), 'false', 'another account is not locked');
 
 -- ══ A right code clears; a script cannot grow the table; old failures age out ═══
-SELECT is(pg_temp.as_user(pg_temp.u('c1'), 'SELECT public.mfa_record(true)::text'), 'false', 'a right code clears the lock');
+SELECT is(pg_temp.as_user(pg_temp.u('c1'), 'SELECT public.mfa_record(true)::text'), 'true',
+  'a direct call on an aal1 token cannot clear the lock');
+SELECT is(pg_temp.as_aal2(pg_temp.u('c1'), 'SELECT public.mfa_record(true)::text'), 'false', 'a right code (aal2) clears the lock');
 SELECT is((SELECT count(*)::int FROM public.mfa_failures WHERE user_id = pg_temp.u('c1')), 0, 'and the failures go');
 SELECT pg_temp.as_user(pg_temp.u('c1'), 'SELECT public.mfa_record(false)::text') FROM generate_series(1, 30);
 SELECT is((SELECT count(*)::int FROM public.mfa_failures WHERE user_id = pg_temp.u('c1')), 20,
