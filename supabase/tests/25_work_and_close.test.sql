@@ -12,7 +12,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(67);
+SELECT plan(70);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -231,10 +231,15 @@ SELECT pg_temp.job('finish_job', 6, 'a1');
 ALTER TABLE public.requests DISABLE TRIGGER requests_guard;
 UPDATE public.requests SET actual_completed_at = now() - interval '4 days', confirm_deadline = now() - interval '1 day' WHERE id = pg_temp.r(6);
 ALTER TABLE public.requests ENABLE TRIGGER requests_guard;
+SELECT is(public.jobs_health() -> 'auto_close_stuck' ? 'TR', false, 'R16: with the switch off jobs_health counts nothing in TR');
 SELECT is(public.auto_close_jobs(), 0, 'R-2: with the switch off nothing closes');
 SELECT is(pg_temp.status(6), 'AWAITING_CONFIRMATION COMPLETED -', 'R-2: the job waits');
 UPDATE public.platform_settings SET value = 'true' WHERE region = 'TR' AND key = 'auto_close_enabled';
+CREATE TEMP TABLE stuck_close AS SELECT coalesce((public.jobs_health() -> 'auto_close_stuck' ->> 'TR')::int, 0) AS n;
+SELECT ok((SELECT n FROM stuck_close) >= 1, 'R16 S11-3: jobs_health counts the job a day past its deadline');
 SELECT is(public.auto_close_jobs(), 1, 'AC-6: with the switch on the job past its deadline closes');
+SELECT is(coalesce((public.jobs_health() -> 'auto_close_stuck' ->> 'TR')::int, 0), (SELECT n - 1 FROM stuck_close),
+  'R16 S11-3: and not once it closed');
 SELECT is(pg_temp.status(6), 'COMPLETED CONFIRMED auto', 'AC-6: COMPLETED by auto, the application CONFIRMED');
 SELECT is((SELECT count(*)::int FROM public.audit_log WHERE action = 'job.auto_closed' AND entity_id = pg_temp.r(6)::text AND actor_id IS NULL), 1,
   'R-10: one audit row, no actor');

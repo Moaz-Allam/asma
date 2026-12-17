@@ -2405,7 +2405,8 @@
       "confirm_settings_invalid": "Onay süresi ayarı bozuk. Önce ayarlardan düzeltin.",
       "reason_required": "Lütfen 10 ile 500 karakter arası bir not yazın.",
       "action_failed": "Bir şeyler ters gitti. Lütfen tekrar deneyin."
-    }
+    },
+    "cancelledOpen": "Bu talep iptal edildi, ancak şikâyet hâlâ açık. Kapatmak için işlem yapın: işlem yok, uyarı veya askıya alma; hâlâ bir iade gerekiyorsa iade ile."
   },
   "History": {
     "nav": "İşler ve ücretler",

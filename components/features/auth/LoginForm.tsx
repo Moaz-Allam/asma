@@ -243,9 +243,7 @@ export function LoginForm({
       {!signedOut ? (
         <div className="flex flex-1 flex-col gap-4">
           <h1 className="font-display text-title-s text-text-primary">{t('reset.title')}</h1>
-          <p id="login-code-sent" className="text-label leading-relaxed font-medium text-text-primary">
-            {t('reset.signedIn')}
-          </p>
+          <p className="text-label leading-relaxed font-medium text-text-primary">{t('reset.signedIn')}</p>
           <div className="flex-1" />
           <Button
             id="reset-sign-out"
@@ -304,7 +302,7 @@ export function LoginForm({
       ) : (
         <form onSubmit={onSubmitCode} className="flex flex-1 flex-col gap-4">
           <h1 className="font-display text-title-s text-text-primary">{t('codeTitle')}</h1>
-          <p className="text-label leading-relaxed font-medium text-text-primary">
+          <p id="login-code-sent" className="text-label leading-relaxed font-medium text-text-primary">
             {t.rich(lastChannel === 'whatsapp' ? 'codeSentWhatsapp' : 'codeSent', {
               number: phone,
               phone: (chunks) => <bdi dir="ltr">{chunks}</bdi>,
@@ -341,7 +339,6 @@ export function LoginForm({
               <Button
                 variant="link"
                 size="text"
-
                 aria-describedby="login-code-sent"
                 disabled={busy || !token}
                 onClick={() => void send(phone, 'whatsapp')}
@@ -351,7 +348,6 @@ export function LoginForm({
               <Button
                 variant="link"
                 size="text"
-
                 aria-describedby="login-code-sent"
                 disabled={busy || !token}
                 onClick={() => void send(phone, 'sms')}
@@ -364,7 +360,6 @@ export function LoginForm({
               variant="link"
               size="text"
               className="self-start"
-
               aria-describedby="login-code-sent"
               disabled={busy || !token}
               onClick={() => void send(phone, lastChannel)}

@@ -3294,6 +3294,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      jobs_health: { Args: never; Returns: Json }
       ledger_check: { Args: { p_region: string }; Returns: Json }
       lock_attempt: {
         Args: { p_attempt_id: string }

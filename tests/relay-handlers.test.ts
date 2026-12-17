@@ -34,7 +34,11 @@ type Call = { fn: string; args: Record<string, unknown> };
 type Answer = unknown | ((args: Record<string, unknown>) => unknown);
 
 /** A database that answers each function from a script; an Error answer is a refusal with that code. */
-function scriptedDb(answers: Record<string, Answer>) {
+const HEALTHY_JOBS = { auto_close_stuck: {}, expiry_stuck: {}, disabled_money_triggers: [] };
+
+function scriptedDb(script: Record<string, Answer>) {
+  // The heartbeat asks jobs_health every beat: healthy unless a test scripts it.
+  const answers: Record<string, Answer> = { jobs_health: HEALTHY_JOBS, ...script };
   const calls: Call[] = [];
   const db = {
     rpc: vi.fn(async (fn: string, args: Record<string, unknown> = {}) => {
@@ -537,6 +541,43 @@ describe('heartbeat (AC-13, R-12)', () => {
   it('a healthy outbox alerts nothing', async () => {
     const { db } = scriptedDb({ outbox_health: { oldest_due_seconds: 300, failed: [] } });
     expect(await heartbeat(db)).toEqual({ stalled: false, failed: 0 });
+    expect(alerts()).toEqual([]);
+  });
+  it('R16, R17, R13: alerts stuck auto closes and expiries per region and each disabled money trigger', async () => {
+    const { db } = scriptedDb({
+      outbox_health: { oldest_due_seconds: 0, failed: [] },
+      jobs_health: {
+        auto_close_stuck: { TR: 2, KSA: 0 },
+        expiry_stuck: { TR: 1 },
+        disabled_money_triggers: ['fee_payments.fee_payments_guard'],
+      },
+    });
+    await heartbeat(db);
+    expect(alerts()).toEqual([
+      ['auto_close_stuck', 'TR'],
+      ['expiry_stuck', 'TR'],
+      ['money_trigger_disabled', 'fee_payments.fee_payments_guard'],
+    ]);
+  });
+
+  it('CD-2: a jobs_health refusal alerts jobs_health_failed after the outbox alerts', async () => {
+    const { db } = scriptedDb({
+      outbox_health: { oldest_due_seconds: 301, failed: [] },
+      jobs_health: new Error('permission denied for function jobs_health'),
+    });
+    await heartbeat(db);
+    expect(alerts()).toEqual([
+      ['relay_stalled', 'outbox'],
+      ['jobs_health_failed', 'jobs_health'],
+    ]);
+  });
+
+  it('healthy jobs alert nothing', async () => {
+    const { db } = scriptedDb({
+      outbox_health: { oldest_due_seconds: 0, failed: [] },
+      jobs_health: { auto_close_stuck: {}, expiry_stuck: {}, disabled_money_triggers: [] },
+    });
+    await heartbeat(db);
     expect(alerts()).toEqual([]);
   });
 });

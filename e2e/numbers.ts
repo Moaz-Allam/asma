@@ -110,6 +110,8 @@ export const NUMBER = {
   // Position 21 (spec 0011-21 AC-1): the admin who enrols an authenticator app and passes the second step. 66 is left
   // to PR #81.
   securityAdmin: 67,
+  // R28 (D236): the person whose WhatsApp send fails and who takes the code by SMS, on the server with the flag on.
+  whatsappFallback: 68,
 } as const;
 
 /**

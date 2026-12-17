@@ -10,6 +10,7 @@ import { track } from '@/lib/analytics/client';
 import { Link, useRouter } from '@/lib/i18n/navigation';
 import { FINAL_VIEWS, viewOf, type CheckoutMode, type CheckoutView } from '@/lib/payments/checkout-view';
 import type { CheckoutStatus } from '@/lib/requests/schemas';
+import { retryTarget } from './retry-target';
 
 /**
  * The pay page and the return page (ui-registry `CheckoutWaiter`, spec 0011-09 AC-11, AC-12, R-3, R-11). Both
@@ -132,12 +133,19 @@ export function CheckoutWaiter({
       let result: Awaited<ReturnType<typeof payCommissionAction>>;
       try {
         // Spec 0011-10 AC-9 (R14): Try again pays the fee this attempt was for.
+        const target = retryTarget(status, agreementVersion);
         result =
-          agreementVersion === null
-            ? { success: false as const, error: 'agreement_required' }
-            : status.fee_kind === 'provider_fee' && status.application_id
-              ? await payProviderFeeAction({ applicationId: status.application_id, agreementVersion })
-              : await payCommissionAction({ requestId: status.request_id, agreementVersion });
+          target.kind === 'refused'
+            ? { success: false as const, error: target.error }
+            : target.kind === 'provider_fee'
+              ? await payProviderFeeAction({
+                  applicationId: target.applicationId,
+                  agreementVersion: target.agreementVersion,
+                })
+              : await payCommissionAction({
+                  requestId: target.requestId,
+                  agreementVersion: target.agreementVersion,
+                });
       } catch {
         result = { success: false, error: 'action_failed' };
       }

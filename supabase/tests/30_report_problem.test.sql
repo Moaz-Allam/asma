@@ -14,7 +14,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 
-SELECT plan(146);
+SELECT plan(153);
 
 SET CONSTRAINTS ALL IMMEDIATE;
 
@@ -301,6 +301,11 @@ UPDATE public.platform_settings SET value = '50' WHERE region = 'TR' AND key = '
 SELECT is(pg_temp.mails(pg_temp.rep(1, 'c1')), 'report_new_admin>ad,report_received>c1',
   'R-8: the reporter and the region''s admin; nothing to the reported party');
 SELECT is(pg_temp.mails(pg_temp.rep(1, 'a1')), 'report_new_admin>ad,report_received>a1', 'X-20: the provider''s report mails the provider and admin, never the customer');
+-- R19, X-11: a reporter whose address is not confirmed gets no mail; admin still does.
+SELECT is(pg_temp.probe(ARRAY[format($q$UPDATE public.profiles SET email_confirmed_at = NULL WHERE id = %L$q$, pg_temp.u('c1')),
+                              $q$SELECT pg_temp.report('c1', 8)$q$],
+                        $q$pg_temp.mails(pg_temp.rep(8, 'c1'))$q$),
+  'report_new_admin>ad', 'R19, X-11: an unconfirmed address gets nothing; the region''s admin is told');
 SELECT is((SELECT public.email_context(id) -> 'values' FROM public.outbox_events
             WHERE kind = 'email.send' AND payload ->> 'template' = 'report_new_admin' AND payload ->> 'entity_id' = pg_temp.rep(1, 'c1')::text)
           - array['service', 'start_at'],
@@ -538,6 +543,11 @@ SELECT is(pg_temp.handle('ad', pg_temp.rep(3, 'c1'), 'job_closed'), 'invalid_sta
 
 -- ══ R-11, X-20: a refund ════════════════════════════════════════════════════
 SELECT is(pg_temp.report('c1', 6), 'ok', 'R-11: a report on a paid job');
+-- R19, X-24: an open report moves only to handled, with every handled field set together.
+SELECT is(pg_temp.err(format($q$UPDATE public.problem_reports SET admin_note = 'A note on an open report.' WHERE id = %L$q$, pg_temp.rep(6, 'c1'))),
+  'report_immutable', 'R19, X-24: an open report takes no note without the handle');
+SELECT is(pg_temp.err(format($q$UPDATE public.problem_reports SET status = 'handled' WHERE id = %L$q$, pg_temp.rep(6, 'c1'))),
+  '23514', 'R19, X-24: nor a handled status without its outcome, note and handler');
 SELECT is(pg_temp.handle('ad', pg_temp.rep(6, 'c1'), 'no_action', 'Refund the commission, by hand review.',
                          (SELECT id FROM public.fee_payments WHERE request_id = pg_temp.r(6) AND kind = 'commission')),
   'no_action', 'R-11: with a refund of the request''s own fee');
@@ -547,6 +557,16 @@ SELECT is((SELECT x.reason || ' ' || (x.id = p.fee_refund_id)::text FROM public.
 SELECT is((SELECT new_value ->> 'reason' FROM public.audit_log WHERE action = 'fee.refund_by_admin'
              AND new_value ->> 'request_id' = pg_temp.r(6)::text ORDER BY id DESC LIMIT 1),
   'report:' || pg_temp.rep(6, 'c1'), 'R-12, review F-5: the refund''s audit row names the report, never the note');
+-- R19, X-20: a second report refunding the same fee replays 12's refund and keeps its id.
+CREATE TEMP TABLE r6_first AS SELECT fee_refund_id FROM public.problem_reports WHERE id = pg_temp.rep(6, 'c1');
+SELECT is(pg_temp.report('c1', 6, 'other', 'The same job again, the room was left dirty.'), 'ok', 'R19, X-20: a second report after the first was handled');
+SELECT is(pg_temp.handle('ad', pg_temp.rep(6, 'c1'), 'no_action', 'Same refund as before, by hand review.',
+                         (SELECT id FROM public.fee_payments WHERE request_id = pg_temp.r(6) AND kind = 'commission')),
+  'no_action', 'R19, X-20: the handle with the same refund goes through');
+SELECT is((SELECT fee_refund_id FROM public.problem_reports WHERE id = pg_temp.rep(6, 'c1')), (SELECT fee_refund_id FROM r6_first),
+  'R19, X-20: the replay stores the first refund''s id');
+SELECT is((SELECT count(*)::int FROM public.fee_refunds WHERE fee_payment_id = (SELECT id FROM public.fee_payments WHERE request_id = pg_temp.r(6) AND kind = 'commission')),
+  1, 'R19, X-20: one refund for the fee');
 
 -- ══ R-10, X-1, X-2, X-14: a suspension ══════════════════════════════════════
 SELECT is(pg_temp.report('c1', 7, 'no_show', 'The provider never came on the day at all.'), 'ok', 'R-10: a report on b1''s job');
@@ -561,11 +581,11 @@ SELECT is(pg_temp.handle('ad', pg_temp.rep(7, 'c1'), 'suspended'), 'already_susp
 SELECT is(pg_temp.call_as('ad', 'SELECT (public.admin_reports(''open'', 1) ->> ''total'') || '' '' || (public.admin_reports_open_count())::text'),
   '2 2', 'X-21: the open tab and the rail count agree');
 SELECT is(pg_temp.call_as('ad', 'SELECT (public.admin_reports(''handled'', 1) ->> ''total'') || '' '' || jsonb_array_length(public.admin_reports(''handled'', 1) -> ''rows'')'),
-  '8 8', 'AC-4: the handled tab');
+  '9 9', 'AC-4: the handled tab (R19 X-20 adds one)');
 SELECT is(pg_temp.call_as('c1', 'SELECT public.admin_reports(''open'', 1)::text'), 'forbidden', 'AC-4: admin only');
 SELECT is(pg_temp.call_as('ad', format($q$SELECT string_agg((p ->> 'role') || ':' || (p ->> 'filed') || '/' || (p ->> 'against') || '/' || (p ->> 'warnings'), ' ')
                                          FROM jsonb_array_elements(public.admin_report_detail(%L) -> 'parties') p$q$, pg_temp.rep(1, 'a1'))),
-  'provider:0/7/1 customer:9/0/0', 'AC-4: both parties with their counts, this report left out');
+  'provider:0/8/1 customer:10/0/0', 'AC-4: both parties with their counts, this report left out');
 SELECT is(pg_temp.call_as('ad', format('SELECT jsonb_array_length(public.admin_report_detail(%L) -> ''photos'')::text',
                                        (SELECT report_id FROM public.report_photos LIMIT 1))),
   '3', 'AC-4: the report with photos lists its three');

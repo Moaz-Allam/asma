@@ -10,6 +10,18 @@ import { defineConfig, devices } from '@playwright/test';
 
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = `http://127.0.0.1:${PORT}`;
+// R28 (D236): the same build served a second time with `OTP_WHATSAPP=on`, read at request time by the login page.
+const WHATSAPP_PORT = PORT + 1;
+const whatsappURL = `http://127.0.0.1:${WHATSAPP_PORT}`;
+const WHATSAPP_SPEC = /whatsapp-fallback\.spec\.ts$/;
+
+const PHONE = {
+  ...devices['Desktop Chrome'],
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
+};
 
 const LOCALES = [
   { name: 'ar', tag: 'ar' },
@@ -30,21 +42,29 @@ export default defineConfig({
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
-  projects: LOCALES.map(({ name, tag }) => ({
-    name,
-    use: {
-      ...devices['Desktop Chrome'],
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 3,
-      isMobile: true,
-      hasTouch: true,
-      locale: tag,
+  projects: [
+    ...LOCALES.map(({ name, tag }) => ({
+      name,
+      testIgnore: WHATSAPP_SPEC,
+      use: { ...PHONE, locale: tag },
+    })),
+    // One project for the flag on server; the spec walks ar, tr and en itself.
+    { name: 'whatsapp', testMatch: WHATSAPP_SPEC, use: { ...PHONE, baseURL: whatsappURL } },
+  ],
+  webServer: [
+    {
+      command: `npx next start --port ${PORT}`,
+      url: `${baseURL}/en`,
+      reuseExistingServer: !process.env.CI,
+      timeout: 120_000,
     },
-  })),
-  webServer: {
-    command: `npx next start --port ${PORT}`,
-    url: `${baseURL}/en`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
-  },
+    {
+      command: `npx next start --port ${WHATSAPP_PORT}`,
+      url: `${whatsappURL}/en`,
+      env: { OTP_WHATSAPP: 'on' },
+      // Never a leftover server: one without the flag, or on other values, would let the SMS go out for real.
+      reuseExistingServer: false,
+      timeout: 120_000,
+    },
+  ],
 });
