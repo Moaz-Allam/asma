@@ -12,7 +12,7 @@ import { MoneyDisplay } from '@/components/shared/MoneyDisplay';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { StatusChip, type ChipTone } from '@/components/shared/StatusChip';
 import { listAgreements } from '@/lib/admin-agreements';
-import { loadAdminRequest } from '@/lib/admin-requests';
+import { loadAdminRequest, loadRefundStates } from '@/lib/admin-requests';
 import { adminMayCancel, extendableDeadline } from '@/lib/admin-requests/constants';
 import { guardPage } from '@/lib/auth/session';
 import { localized } from '@/lib/catalog/localized';
@@ -56,6 +56,8 @@ export default async function Page({ params }: Props) {
   const agreements = await listAgreements(id, null);
   const agreement = 'ok' in agreements ? null : (agreements.rows[0] ?? null);
   const { request, applications, fees, refunds, ledger, flags, timeline } = detail;
+  // D249: why each failed refund failed, and its retries.
+  const refundStates = await loadRefundStates(request.id);
   const tz = request.timezone;
   const at = (value: string | null) => (value ? instantLabel(value, tz, locale) : '—');
   const fallback = regionDefaultLocale(request.region);
@@ -305,21 +307,40 @@ export default async function Page({ params }: Props) {
                 <p className="text-meta text-text-secondary">
                   {at(refund.created_at)} → {at(refund.finished_at)}
                 </p>
+                {(refundStates.get(refund.id)?.retries ?? 0) > 0 ? (
+                  <p className="text-meta text-text-secondary">
+                    {t('retries', { count: refundStates.get(refund.id)?.retries ?? 0 })}
+                  </p>
+                ) : null}
                 {refund.status === 'failed' ? (
                   <>
                     <p
                       role="status"
                       className="rounded-block bg-error-light p-3 text-body-s text-error-foreground"
                     >
-                      {t('byHand')}
+                      {refundStates.get(refund.id)?.fail_cause === 'psp_refused'
+                        ? t('causeRefused')
+                        : t('causeUnknown')}{' '}
+                      {(refundStates.get(refund.id)?.retries ?? 0) > 0 ? t('byHand') : t('retryFirst')}
                     </p>
-                    <AdminReasonAction
-                      mode="done"
-                      targetId={refund.id}
-                      label={t('markDone')}
-                      amount={refund.amount}
-                      currency={refund.currency}
-                    />
+                    {(refundStates.get(refund.id)?.retries ?? 0) < 5 ? (
+                      <AdminReasonAction
+                        mode="retry"
+                        targetId={refund.id}
+                        label={t('retry')}
+                        amount={refund.amount}
+                        currency={refund.currency}
+                      />
+                    ) : null}
+                    {(refundStates.get(refund.id)?.retries ?? 0) > 0 ? (
+                      <AdminReasonAction
+                        mode="done"
+                        targetId={refund.id}
+                        label={t('markDone')}
+                        amount={refund.amount}
+                        currency={refund.currency}
+                      />
+                    ) : null}
                   </>
                 ) : null}
               </li>

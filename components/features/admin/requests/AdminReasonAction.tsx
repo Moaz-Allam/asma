@@ -7,6 +7,7 @@ import {
   adminClearFlagAction,
   adminMarkRefundDoneAction,
   adminRefundFeeAction,
+  adminRetryRefundAction,
 } from '@/actions/admin-requests';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
@@ -31,8 +32,8 @@ export function AdminReasonAction({
   amount,
   currency,
 }: {
-  mode: 'refund' | 'done' | 'clear';
-  /** The fee id for `refund`, the refund id for `done`, the flag id for `clear`. */
+  mode: 'refund' | 'done' | 'retry' | 'clear';
+  /** The fee id for `refund`, the refund id for `done` and `retry`, the flag id for `clear`. */
   targetId: string;
   label: string;
   /** The fee's or the refund's own amount, shown in the dialog (review of 12); none for `clear`. */
@@ -66,7 +67,9 @@ export function AdminReasonAction({
             ? await adminRefundFeeAction({ paymentId: targetId, reason: text })
             : mode === 'done'
               ? await adminMarkRefundDoneAction({ refundId: targetId, note: text })
-              : await adminClearFlagAction({ flagId: targetId, note: text });
+              : mode === 'retry'
+                ? await adminRetryRefundAction({ refundId: targetId, note: text })
+                : await adminClearFlagAction({ flagId: targetId, note: text });
       } catch {
         result = { success: false, error: 'action_failed' };
       }
@@ -92,16 +95,32 @@ export function AdminReasonAction({
           setOpen(next);
           if (!next) setError(null);
         }}
-        title={mode === 'refund' ? t('refundTitle') : mode === 'done' ? t('doneTitle') : tFlags('clearTitle')}
+        title={
+          mode === 'refund'
+            ? t('refundTitle')
+            : mode === 'done'
+              ? t('doneTitle')
+              : mode === 'retry'
+                ? t('retryTitle')
+                : tFlags('clearTitle')
+        }
         body={
           mode === 'refund'
             ? t('refundBody', { amount: money })
             : mode === 'done'
               ? t('doneBody', { amount: money })
-              : tFlags('clearBody')
+              : mode === 'retry'
+                ? t('retryBody', { amount: money })
+                : tFlags('clearBody')
         }
         confirmLabel={
-          mode === 'refund' ? t('refundConfirm') : mode === 'done' ? t('doneConfirm') : tFlags('clearConfirm')
+          mode === 'refund'
+            ? t('refundConfirm')
+            : mode === 'done'
+              ? t('doneConfirm')
+              : mode === 'retry'
+                ? t('retryConfirm')
+                : tFlags('clearConfirm')
         }
         cancelLabel={t('keep')}
         onConfirm={confirm}
@@ -109,7 +128,13 @@ export function AdminReasonAction({
       >
         <div className="flex flex-col gap-2">
           <Label htmlFor={fieldId}>
-            {mode === 'refund' ? t('reason') : mode === 'done' ? t('note') : tFlags('note')}
+            {mode === 'refund'
+              ? t('reason')
+              : mode === 'done'
+                ? t('note')
+                : mode === 'retry'
+                  ? t('retryNote')
+                  : tFlags('note')}
           </Label>
           <Textarea
             id={fieldId}

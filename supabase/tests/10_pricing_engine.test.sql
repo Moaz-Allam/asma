@@ -539,6 +539,9 @@ SELECT set_eq(
             -- D248: the authenticator code cap (R29).
             ('public.mfa_attempt()'),
             ('public.mfa_clear()'),
+            -- D249: retry a failed refund, and read its cause and retries.
+            ('public.admin_retry_refund(uuid, text)'),
+            ('public.admin_refund_states(uuid)'),
             ('public.admin_may_read(uuid, text)'),
             ('public.admin_refund_fee(uuid, text)'),
             ('public.admin_request_detail(uuid)'),

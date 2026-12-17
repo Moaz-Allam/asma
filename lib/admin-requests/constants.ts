@@ -19,6 +19,9 @@ export const ADMIN_REQUEST_DB_CODES = [
   'deadline_after_start',
   'already_cleared',
   'not_available',
+  // D249: a failed refund is retried before it is done by hand, at most 5 times.
+  'retry_first',
+  'retry_limit',
 ] as const;
 export type AdminRequestCode = (typeof ADMIN_REQUEST_DB_CODES)[number];
 

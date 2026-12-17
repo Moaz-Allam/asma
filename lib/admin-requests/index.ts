@@ -20,6 +20,9 @@ import {
   AdminExtendResult,
   AdminFlagQueue,
   AdminRefundDoneResult,
+  AdminRefundStates,
+  type AdminRefundState,
+  AdminRetryResult,
   AdminRefundResult,
   AdminRequestDetail,
   AdminRequestList,
@@ -96,6 +99,28 @@ export async function markRefundDone(input: {
   const result = await call('admin_mark_refund_done', { p_refund_id: input.refundId, p_note: input.note });
   if ('ok' in result) return result;
   return { ok: true, replayed: AdminRefundDoneResult.parse(result.data).replayed };
+}
+
+/**
+ * D249 (R17, S12-2): retry a failed refund through the relay, with a note for the audit row. The driver reads the
+ * payment's refunds first, so a refund that did land is found, never doubled. At most 5 retries; a queued refund
+ * is a replay.
+ */
+export async function retryRefund(input: {
+  refundId: string;
+  note: string;
+}): Promise<{ ok: true; replayed: boolean } | Refused> {
+  const result = await call('admin_retry_refund', { p_refund_id: input.refundId, p_note: input.note });
+  if ('ok' in result) return result;
+  return { ok: true, replayed: AdminRetryResult.parse(result.data).replayed };
+}
+
+/** D249: each refund's failure cause and retries, keyed by refund id. */
+export async function loadRefundStates(requestId: string): Promise<Map<string, AdminRefundState>> {
+  if (!UUID.test(requestId)) return new Map();
+  const result = await call('admin_refund_states', { p_request_id: requestId });
+  if ('ok' in result) throw new Error(`admin_refund_states refused: ${result.code}`);
+  return new Map(AdminRefundStates.parse(result.data).map((state) => [state.id, state]));
 }
 
 /** Spec 0011-16 R-2: the list's filters. Null means no filter. */

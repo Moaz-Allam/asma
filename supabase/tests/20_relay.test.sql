@@ -439,7 +439,8 @@ UPDATE public.outbox_events SET alerted_at = now() WHERE status = 'failed';
 INSERT INTO public.fee_refunds (id, region, request_id, kind, psp_payment_id, amount, currency, reason)
 VALUES (pg_temp.u('d1'), 'TR', pg_temp.r(13), 'late', 'pay-health', 10000, 'TRY', 'late_payment');
 INSERT INTO public.outbox_events (region, kind, idempotency_key, payload, status, attempts, next_attempt_at, last_error)
-VALUES ('TR', 'refund.request', 'refund:health-1', jsonb_build_object('fee_refund_id', pg_temp.u('d1')), 'failed', 6, NULL, 'boom'),
+-- D249: a refund row's key is the refund's own (refund:<id>), which mark_refund_failed checks.
+VALUES ('TR', 'refund.request', 'refund:' || pg_temp.u('d1'), jsonb_build_object('fee_refund_id', pg_temp.u('d1')), 'failed', 6, NULL, 'boom'),
        ('TR', 'payment.verify', 'checkout:health:verify:1', '{"attempt_id": "y"}', 'pending', 1, now() - interval '10 minutes', NULL);
 CREATE TEMP TABLE h1 AS SELECT public.outbox_health() AS j;
 SELECT ok((SELECT (j ->> 'oldest_due_seconds')::bigint >= 600 FROM h1), 'AC-13: the oldest due row''s age in seconds');
@@ -450,7 +451,7 @@ SELECT is((SELECT jsonb_agg(f - 'id') FROM h1, jsonb_array_elements(j -> 'failed
 SELECT is((SELECT status FROM public.fee_refunds WHERE id = pg_temp.u('d1')), 'failed',
   'security S3: its refund is marked failed in the same transaction as the stamp');
 SELECT is((public.outbox_health() -> 'failed'), '[]'::jsonb, 'R-12: and only once');
-SELECT is(pg_temp.err($$ UPDATE public.outbox_events SET payload = '{}' WHERE idempotency_key = 'refund:health-1' $$),
+SELECT is(pg_temp.err(format($$ UPDATE public.outbox_events SET payload = '{}' WHERE idempotency_key = %L $$, 'refund:' || pg_temp.u('d1'))),
   'outbox_immutable', 'R-12: stamping alerted_at leaves the payload guard in place');
 
 -- ══ AC-15: the fake's store ══════════════════════════════════════════════════════
