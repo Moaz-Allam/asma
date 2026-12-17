@@ -21,7 +21,7 @@ export type Enrolment = {
   secret: string;
 };
 
-export type VerifyResult = 'ok' | 'invalid_code' | 'no_factor';
+export type VerifyResult = 'ok' | 'invalid_code' | 'no_factor' | 'locked';
 
 /** The friendly name Auth stores with the factor; one per enrolment, so a retry never meets a name clash. */
 function factorName(): string {
@@ -61,12 +61,22 @@ function isCodeRefusal(error: { code?: string; status?: number }): boolean {
   );
 }
 
+/**
+ * R29 (D248): 5 wrong codes in 15 minutes lock this account's codes (`mfa_locked`, `mfa_record` in Postgres; the
+ * Teams plan hook is not used). A wrong code is recorded, a right one clears the count. Auth's own per IP limit still
+ * bounds a caller that skips this form.
+ */
 async function challengeAndVerify(factorId: string, code: string): Promise<VerifyResult> {
   const supabase = await createSupabaseServer();
+  const locked = await supabase.rpc('mfa_locked');
+  if (locked.error) throw locked.error;
+  if (locked.data === true) return 'locked';
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error && !isCodeRefusal(error)) throw error;
+  const recorded = await supabase.rpc('mfa_record', { p_ok: !error });
+  if (recorded.error) throw recorded.error;
   if (!error) return 'ok';
-  if (isCodeRefusal(error)) return 'invalid_code';
-  throw error;
+  return recorded.data === true ? 'locked' : 'invalid_code';
 }
 
 /** Ends an enrolment with the first code from the app; the session becomes `aal2`. */

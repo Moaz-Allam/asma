@@ -18,6 +18,8 @@ const m = vi.hoisted(() => ({
 
 vi.mock('@/lib/db/server', () => ({
   createSupabaseServer: async () => ({
+    // R29: not locked, and a recorded failure does not lock.
+    rpc: async () => ({ data: false, error: null }),
     auth: {
       mfa: {
         listFactors: m.listFactors,

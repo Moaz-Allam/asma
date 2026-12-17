@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { deleteAuthUser } from '@/lib/auth/admin-users';
+import { deleteAuthFactor, deleteAuthUser } from '@/lib/auth/admin-users';
 import type { Db } from '@/lib/db/types';
 import { log } from '@/lib/observability/log';
 import { isRetentionBucket, removeRetained, type RetentionBucket } from '@/lib/storage/retention';
@@ -21,10 +21,12 @@ type Candidates = {
   documents: { id: string; bucket: string | null; path: string }[];
   photos: { id: string; path: string }[];
   orphans: string[];
+  factors?: { id: string; user_id: string }[];
 };
 
 export type RetentionDeps = {
   deleteUser: (db: Db, id: string) => Promise<boolean>;
+  deleteFactor?: (db: Db, userId: string, factorId: string) => Promise<boolean>;
   remove: (
     db: Db,
     bucket: RetentionBucket,
@@ -32,13 +34,18 @@ export type RetentionDeps = {
   ) => Promise<{ removed: number; failed: number }>;
 };
 
-const DEFAULT_DEPS: RetentionDeps = { deleteUser: deleteAuthUser, remove: removeRetained };
+const DEFAULT_DEPS: RetentionDeps = {
+  deleteUser: deleteAuthUser,
+  deleteFactor: deleteAuthFactor,
+  remove: removeRetained,
+};
 
 export type RetentionCounts = {
   signups: number;
   files: number;
   photos: number;
   orphans: number;
+  factors: number;
   failed: number;
 };
 
@@ -71,6 +78,14 @@ export async function runRetention(db: Db, deps: RetentionDeps = DEFAULT_DEPS): 
   const orphanResult = await deps.remove(db, 'report-photos', due.orphans ?? []);
   failed += orphanResult.failed;
 
+  // R29 (D248): authenticator factors on accounts that are not admins.
+  let factors = 0;
+  const deleteFactor = deps.deleteFactor ?? deleteAuthFactor;
+  for (const factor of due.factors ?? []) {
+    if (await deleteFactor(db, factor.user_id, factor.id)) factors += 1;
+    else failed += 1;
+  }
+
   const forgotten = await call<{ documents: number; photos: number }>(db, 'retention_forget', {
     p_documents: (due.documents ?? []).map((document) => document.id),
     p_photos: (due.photos ?? []).map((photo) => photo.id),
@@ -81,10 +96,11 @@ export async function runRetention(db: Db, deps: RetentionDeps = DEFAULT_DEPS): 
     files: forgotten.documents,
     photos: forgotten.photos,
     orphans: orphanResult.removed,
+    factors,
     failed,
   };
   log.info('retention_done', {
-    code: `signups:${counts.signups}:files:${counts.files}:photos:${counts.photos}:orphans:${counts.orphans}:failed:${counts.failed}`,
+    code: `signups:${counts.signups}:files:${counts.files}:photos:${counts.photos}:orphans:${counts.orphans}:factors:${counts.factors}:failed:${counts.failed}`,
   });
   return counts;
 }

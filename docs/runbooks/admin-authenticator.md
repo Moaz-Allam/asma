@@ -30,10 +30,12 @@ needs the role), enrols, and the console opens.
 ## Daily use
 
 - Every new session asks for the code once.
-- A wrong code shows an error and can be retried; Supabase rate limits the attempts per IP address. An app level
-  lock after several wrong codes (Supabase's MFA verification hook) is a follow up (security review 2026-12-16).
-- An admin with an app cannot change their password through the account page: Auth asks for `aal2` on that change
-  and the account page re-signs in at `aal1`. Until that is built, the owner resets it (Authentication, Users).
+- A wrong code shows an error and can be retried; Supabase rate limits the attempts per IP address. Five wrong codes
+  in 15 minutes lock the account's codes until the oldest of them is 15 minutes old (D248, `mfa_failures`). A right
+  code clears the count. To lift a lock early, delete the admin's rows in `public.mfa_failures` (SQL editor).
+- To change the password on the account page, an admin with an app types the current password and the newest code
+  from the app (D248): Auth changes a password only on an `aal2` session. The same lock applies.
+- An authenticator factor on an account that is not an admin is removed by the daily retention task (D248).
 
 ## Lost phone or deleted app
 
