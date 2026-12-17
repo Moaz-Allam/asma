@@ -1,5 +1,8 @@
 -- Position 14, spec 0011-14 (D193): the report races, with two real sessions through dblink.
 --
+-- R19: two photo uploads at once at the cap (X-4: the storage guard counts under an advisory lock on the report), and
+-- a report's suspension racing a plain suspend of the same provider (X-1: one ascending lock pass; the second refuses).
+--
 -- Two reports by one person at once, on two requests, past the daily limit: the second waits on the reporter's profile
 -- row and then refuses (R-4). An admin's return to work that waits behind the customer's Confirm finds the job
 -- closed and refuses (the customer's word wins, R-6 of 14, R-3 of 11): never a close and a return both.
@@ -14,7 +17,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
 
-SELECT plan(7);
+SELECT plan(13);
 
 CREATE FUNCTION pg_temp.conn() RETURNS text LANGUAGE sql STABLE AS $$
   SELECT format('host=%s port=%s dbname=%s user=postgres password=postgres',
@@ -28,6 +31,10 @@ CREATE FUNCTION pg_temp.clean_up() RETURNS text LANGUAGE sql AS $fn$
     DELETE FROM public.audit_log WHERE actor_id::text LIKE '00000000-0000-0000-0000-0000003100%'
        OR entity_id LIKE '00000000-0000-0000-0000-0000003100%'
        OR new_value::text LIKE '%00000000-0000-0000-0000-0000003100%';
+    -- R19: the photo objects of the upload race.
+    SET LOCAL storage.allow_delete_query = 'true';
+    DELETE FROM storage.objects WHERE bucket_id = 'report-photos' AND split_part(name, '/', 2) IN
+      (SELECT id::text FROM public.problem_reports WHERE reporter_id::text LIKE '00000000-0000-0000-0000-0000003100%');
     ALTER TABLE public.problem_reports DISABLE TRIGGER problem_reports_guard;
     DELETE FROM public.problem_reports WHERE reporter_id::text LIKE '00000000-0000-0000-0000-0000003100%';
     ALTER TABLE public.problem_reports ENABLE TRIGGER problem_reports_guard;
@@ -163,6 +170,51 @@ SELECT count(*) FROM extensions.dblink_get_result('b', false) AS t(r text);
 SELECT count(*) FROM extensions.dblink_get_result('b', false) AS t(r text);
 SELECT is(pg_temp.out('b') || ' / ' || pg_temp.one($q$ SELECT status || ' ' || closed_by FROM public.requests WHERE id = '00000000-0000-0000-0000-0000003100e3' $q$),
   'invalid_state / COMPLETED customer', 'R-6: the confirm wins and the return refuses');
+
+-- A DO block that records 'ok' or the refusal's code, for a write that is not an expression.
+CREATE FUNCTION pg_temp.wrap_do(p_sql text) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+  SELECT format($q$ DO $d$ BEGIN %s; PERFORM set_config('race.out', 'ok', false);
+                    EXCEPTION WHEN raise_exception THEN PERFORM set_config('race.out', sqlerrm, false);
+                              WHEN others THEN PERFORM set_config('race.out', sqlstate, false); END $d$ $q$, p_sql) $$;
+CREATE TEMP TABLE e3_report AS
+  SELECT pg_temp.one($q$ SELECT id::text FROM public.problem_reports WHERE request_id = '00000000-0000-0000-0000-0000003100e3' $q$) AS id;
+CREATE FUNCTION pg_temp.photo(n integer) RETURNS text LANGUAGE sql STABLE AS $$
+  SELECT format($q$ INSERT INTO storage.objects (bucket_id, name, metadata) VALUES ('report-photos', %L, '{"mimetype": "image/jpeg", "size": 2048}') $q$,
+                'TR/' || (SELECT id FROM e3_report) || '/10000000-0000-4000-8000-0000003101' || lpad(n::text, 2, '0') || '.jpg') $$;
+
+-- ── X-4: two uploads at once when one slot is left ───────────────────────────
+SELECT extensions.dblink_exec(pg_temp.conn(), 'BEGIN; ' || pg_temp.photo(1) || '; ' || pg_temp.photo(2) || '; COMMIT');
+SELECT pg_temp.as_user('a', '00000000-0000-0000-0000-0000003100c1');
+SELECT pg_temp.as_user('b', '00000000-0000-0000-0000-0000003100c1');
+SELECT extensions.dblink_exec('a', 'BEGIN');
+SELECT extensions.dblink_exec('a', pg_temp.wrap_do(pg_temp.photo(3)));
+SELECT extensions.dblink_send_query('b', pg_temp.wrap_do(pg_temp.photo(4)));
+SELECT pg_sleep(0.3);
+SELECT is(extensions.dblink_is_busy('b'), 1, 'R19, X-4: the second upload waits on the report''s lock');
+SELECT extensions.dblink_exec('a', 'COMMIT');
+SELECT count(*) FROM extensions.dblink_get_result('b', false) AS t(r text);
+SELECT count(*) FROM extensions.dblink_get_result('b', false) AS t(r text);
+SELECT is(pg_temp.out('a') || ' / ' || pg_temp.out('b'), 'ok / 42501', 'R19, X-4: then counts the first and refuses');
+SELECT is(pg_temp.one(format($q$ SELECT count(*)::text FROM storage.objects WHERE bucket_id = 'report-photos' AND name LIKE %L $q$,
+                             'TR/' || (SELECT id FROM e3_report) || '/%')),
+  '3', 'R19, X-4: three objects, never four');
+
+-- ── X-1: a plain suspend holds the provider's requests; the report's suspension waits, then refuses ──
+SELECT pg_temp.as_user('a', '00000000-0000-0000-0000-0000003100ad');
+SELECT pg_temp.as_user('b', '00000000-0000-0000-0000-0000003100ad');
+SELECT extensions.dblink_exec('a', 'BEGIN');
+SELECT extensions.dblink_exec('a', pg_temp.wrap($q$ public.suspend_provider('00000000-0000-0000-0000-000000310001', 'Suspended by hand for the race.') ->> 'status' $q$));
+SELECT extensions.dblink_send_query('b', pg_temp.wrap(format($q$ public.handle_report(%L, 'suspended', 'Suspend after the report, checked.') ->> 'outcome' $q$,
+  (SELECT id FROM e3_report))));
+SELECT pg_sleep(0.3);
+SELECT is(extensions.dblink_is_busy('b'), 1, 'R19, X-1: the report''s suspension waits on the request rows');
+SELECT extensions.dblink_exec('a', 'COMMIT');
+SELECT count(*) FROM extensions.dblink_get_result('b', false) AS t(r text);
+SELECT count(*) FROM extensions.dblink_get_result('b', false) AS t(r text);
+SELECT is(pg_temp.out('a') || ' / ' || pg_temp.out('b'), 'suspended / already_suspended', 'R19, X-1: the plain suspend wins and the handle refuses');
+SELECT is(pg_temp.one(format($q$ SELECT r.status || ' ' || p.suspension_reason FROM public.problem_reports r, public.providers p
+                                  WHERE r.id = %L AND p.id = '00000000-0000-0000-0000-000000310001' $q$, (SELECT id FROM e3_report))),
+  'open Suspended by hand for the race.', 'R19, X-1: the report stays open; the plain reason stands');
 
 SELECT extensions.dblink_disconnect('a');
 SELECT extensions.dblink_disconnect('b');

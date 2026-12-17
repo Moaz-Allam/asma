@@ -2405,7 +2405,8 @@
       "confirm_settings_invalid": "The confirm window setting is broken. Fix it in the settings first.",
       "reason_required": "Please write a note of 10 to 500 characters.",
       "action_failed": "Something went wrong. Please try again."
-    }
+    },
+    "cancelledOpen": "This request was cancelled, but the report is still open. Handle it to close it: no action, a warning or a suspension, with a refund if one is still due."
   },
   "History": {
     "nav": "Jobs and fees",

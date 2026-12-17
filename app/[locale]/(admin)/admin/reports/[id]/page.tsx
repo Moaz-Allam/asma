@@ -150,12 +150,20 @@ export default async function Page({ params }: Props) {
               </p>
             </section>
           ) : (
-            <HandleReportForm
-              reportId={report.id}
-              outcomes={outcomes}
-              defaultReason={report.reason}
-              fees={fees}
-            />
+            <>
+              {summary.status === 'CANCELLED' ? (
+                // R21 I-5: a cancel (admin's included) leaves the report open; say so where admin handles it.
+                <p role="status" className="rounded-block bg-warning-light p-3 text-body-s text-text-primary">
+                  {t('cancelledOpen')}
+                </p>
+              ) : null}
+              <HandleReportForm
+                reportId={report.id}
+                outcomes={outcomes}
+                defaultReason={report.reason}
+                fees={fees}
+              />
+            </>
           )}
         </div>
 
