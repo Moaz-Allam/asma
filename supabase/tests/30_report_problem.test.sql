@@ -581,11 +581,11 @@ SELECT is(pg_temp.handle('ad', pg_temp.rep(7, 'c1'), 'suspended'), 'already_susp
 SELECT is(pg_temp.call_as('ad', 'SELECT (public.admin_reports(''open'', 1) ->> ''total'') || '' '' || (public.admin_reports_open_count())::text'),
   '2 2', 'X-21: the open tab and the rail count agree');
 SELECT is(pg_temp.call_as('ad', 'SELECT (public.admin_reports(''handled'', 1) ->> ''total'') || '' '' || jsonb_array_length(public.admin_reports(''handled'', 1) -> ''rows'')'),
-  '8 8', 'AC-4: the handled tab');
+  '9 9', 'AC-4: the handled tab (R19 X-20 adds one)');
 SELECT is(pg_temp.call_as('c1', 'SELECT public.admin_reports(''open'', 1)::text'), 'forbidden', 'AC-4: admin only');
 SELECT is(pg_temp.call_as('ad', format($q$SELECT string_agg((p ->> 'role') || ':' || (p ->> 'filed') || '/' || (p ->> 'against') || '/' || (p ->> 'warnings'), ' ')
                                          FROM jsonb_array_elements(public.admin_report_detail(%L) -> 'parties') p$q$, pg_temp.rep(1, 'a1'))),
-  'provider:0/7/1 customer:9/0/0', 'AC-4: both parties with their counts, this report left out');
+  'provider:0/8/1 customer:10/0/0', 'AC-4: both parties with their counts, this report left out');
 SELECT is(pg_temp.call_as('ad', format('SELECT jsonb_array_length(public.admin_report_detail(%L) -> ''photos'')::text',
                                        (SELECT report_id FROM public.report_photos LIMIT 1))),
   '3', 'AC-4: the report with photos lists its three');
