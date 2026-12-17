@@ -372,8 +372,12 @@
         "network": "We could not reach the server. Nothing changed. Check your connection and try again.",
         "bad_credentials": "The current password is not right.",
         "bot_check_failed": "The security check did not pass. Try again.",
-        "limit_ip": "Too many attempts from this connection. Wait a few minutes and try again."
-      }
+        "limit_ip": "Too many attempts from this connection. Wait a few minutes and try again.",
+        "bad_code": "That code is wrong or has expired. Type the newest code from the app.",
+        "locked": "Too many wrong codes. Wait 15 minutes, then try again with the newest code."
+      },
+      "codeLabel": "Code from your authenticator app",
+      "codeHint": "Your account has the app step on, so a password change needs the newest six digit code from the app."
     },
     "noticesInApp": "Every notice also appears in your notifications."
   },
@@ -2986,7 +2990,8 @@
       "already_enrolled": "An authenticator app is already set up. Reload the page.",
       "validation_failed": "Type the six digits the app shows.",
       "unauthorized": "Your session has ended. Sign in again.",
-      "action_failed": "Something went wrong. Try again in a moment."
+      "action_failed": "Something went wrong. Try again in a moment.",
+      "locked": "Too many wrong codes. Wait 15 minutes, then try again with the newest code."
     }
   }
 }

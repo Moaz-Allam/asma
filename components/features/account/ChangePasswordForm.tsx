@@ -6,8 +6,10 @@ import { useCallback, useState, type FormEvent } from 'react';
 import { BotCheck } from '@/components/features/auth/BotCheck';
 import { PasswordField } from '@/components/features/auth/PasswordField';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { track } from '@/lib/analytics/client';
-import type { PasswordSignInError, SetPasswordError } from '@/lib/auth/auth-errors';
+import type { PasswordSignInError, SecondStepError, SetPasswordError } from '@/lib/auth/auth-errors';
 import {
   changePassword,
   passwordProblems,
@@ -21,7 +23,8 @@ import { reportClientError } from '@/lib/observability/client';
 /**
  * Change the password from the account page (spec 0012 AC-7): the current one first, through a sign in with the
  * account's own phone (read on the server, never typed) and one bot check token, then the new one, then every other
- * session ends. A wrong current password shows `bad_credentials`. A slip guard, not an attacker guard.
+ * session ends. A wrong current password shows `bad_credentials`. A slip guard, not an attacker guard. An admin with
+ * the app step on also types the app's code (R29, D248): Auth changes the password only on an `aal2` session.
  */
 
 type Props = {
@@ -29,9 +32,13 @@ type Props = {
   phone: string;
   siteKey: string | undefined;
   nonce: string | undefined;
+  /** The account has a verified authenticator app factor (an admin). */
+  needsCode?: boolean;
 };
 
-export function ChangePasswordForm({ phone, siteKey, nonce }: Props) {
+const CODE = /^\d{6}$/;
+
+export function ChangePasswordForm({ phone, siteKey, nonce, needsCode = false }: Props) {
   const t = useTranslations('Account.password');
   const locale = useLocale();
   const router = useRouter();
@@ -39,7 +46,7 @@ export function ChangePasswordForm({ phone, siteKey, nonce }: Props) {
   const [attempt, setAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [problems, setProblems] = useState<PasswordProblem[]>([]);
-  const [error, setError] = useState<PasswordSignInError | SetPasswordError | null>(null);
+  const [error, setError] = useState<PasswordSignInError | SetPasswordError | SecondStepError | null>(null);
   const [done, setDone] = useState<'changed' | 'others_left' | null>(null);
   const onToken = useCallback((value: string | null) => setToken(value), []);
   // Disabled until hydration on purpose, not only until the token: a native GET would put the passwords in the URL.
@@ -53,6 +60,7 @@ export function ChangePasswordForm({ phone, siteKey, nonce }: Props) {
     const current = String(data.get('current') ?? '');
     const password = String(data.get('password') ?? '');
     const repeat = String(data.get('repeat') ?? '');
+    const code = needsCode ? String(data.get('code') ?? '').trim() : undefined;
     const found = passwordProblems(password, phone, repeat);
     setProblems(found);
     setError(null);
@@ -62,8 +70,12 @@ export function ChangePasswordForm({ phone, siteKey, nonce }: Props) {
       setError('bad_credentials');
       return;
     }
+    if (code !== undefined && !CODE.test(code)) {
+      setError('bad_code');
+      return;
+    }
     setBusy(true);
-    const result = await changePassword(phone, current, password, token);
+    const result = await changePassword(phone, current, password, token, code);
     // The token is used once, by the sign in.
     setAttempt((count) => count + 1);
     if (!result.ok) {
@@ -155,6 +167,24 @@ export function ChangePasswordForm({ phone, siteKey, nonce }: Props) {
         >
           {done === 'changed' ? t('changed') : t('othersLeft')}
         </p>
+      ) : null}
+      {needsCode ? (
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="change-password-code">{t('codeLabel')}</Label>
+          <Input
+            id="change-password-code"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            dir="ltr"
+            aria-invalid={error === 'bad_code' || error === 'locked'}
+            aria-describedby="change-password-code-hint change-password-error"
+          />
+          <p id="change-password-code-hint" className="text-body-s text-text-secondary">
+            {t('codeHint')}
+          </p>
+        </div>
       ) : null}
       <Button type="submit" variant="secondary" disabled={busy || !token || !hydrated}>
         {busy ? t('saving') : t('change')}

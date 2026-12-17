@@ -30,10 +30,18 @@ needs the role), enrols, and the console opens.
 ## Daily use
 
 - Every new session asks for the code once.
-- A wrong code shows an error and can be retried; Supabase rate limits the attempts per IP address. An app level
-  lock after several wrong codes (Supabase's MFA verification hook) is a follow up (security review 2026-12-16).
-- An admin with an app cannot change their password through the account page: Auth asks for `aal2` on that change
-  and the account page re-signs in at `aal1`. Until that is built, the owner resets it (Authentication, Users).
+- A wrong code shows an error and can be retried; Supabase rate limits the attempts per IP address. Our own pages
+  allow 5 tries a quarter hour per admin, counted before each try reaches Auth; a right code clears the count (D248,
+  `mfa_attempts`). This is not a full lock: someone with the password can call Auth's verify endpoint directly, which
+  only Supabase's Teams plan hook could count. To lift the cap early, delete the admin's rows in
+  `public.mfa_attempts` (SQL editor). A cap that keeps coming back means someone else has the admin's password: change
+  it.
+- To change the password on the account page, an admin with an app types the current password and the newest code
+  from the app (D248): Auth changes a password only on an `aal2` session. The same cap applies.
+- An authenticator factor on an account that is not an admin is removed by the daily retention task, which also ends
+  that account's sessions and raises the `stray_factor_removed` alert: someone enrolled it from that account's session.
+- A promotion (`promote_to_admin`) drops the account's earlier factors and sessions; the new admin signs in again and
+  enrols.
 
 ## Lost phone or deleted app
 

@@ -73,6 +73,7 @@ export default async function AccountPage({ params }: Props) {
           phone={profile.phone}
           siteKey={getEnv().NEXT_PUBLIC_TURNSTILE_SITE_KEY}
           nonce={nonce}
+          needsCode={user.secondStep === 'verify' || user.secondStep === 'done'}
         />
         <SignOutCard />
       </div>
