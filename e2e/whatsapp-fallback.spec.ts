@@ -40,8 +40,13 @@ for (const locale of LOCALES) {
       sends.push({ phone: body.phone ?? '', channel: body.channel ?? 'sms' });
       if (body.channel === 'whatsapp') {
         // What Auth answers when its provider cannot deliver: mapped to send_failed (lib/auth/auth-errors.ts).
+        // Auth is another origin: without these the browser hides the answer and the form reads a network error.
         await route.fulfill({
           status: 500,
+          headers: {
+            'access-control-allow-origin': route.request().headers()['origin'] ?? '*',
+            'access-control-allow-credentials': 'true',
+          },
           contentType: 'application/json',
           body: JSON.stringify({
             code: 500,
