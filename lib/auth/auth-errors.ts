@@ -30,6 +30,11 @@ function isDropped(error: AuthFailure): boolean {
 
 export function sendFailure(error: AuthFailure): Failure<SendError> {
   const message = error.message ?? '';
+  // auth-js files every 5xx under AuthRetryableFetchError, but a 5xx is Auth answering that it could not send (a
+  // WhatsApp or SMS provider failure), so it is send_failed: the phone step then offers SMS (D236, R28's e2e).
+  if (error.name === 'AuthRetryableFetchError' && (error.status ?? 0) >= 500) {
+    return { error: 'send_failed', report: true };
+  }
   if (isDropped(error)) return { error: 'network', report: false };
   if (message === 'phone_not_supported') return { error: 'phone_not_supported', report: false };
   if (error.code === 'captcha_failed') return { error: 'bot_check_failed', report: false };

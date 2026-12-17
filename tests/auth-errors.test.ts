@@ -66,6 +66,12 @@ describe('sendFailure', () => {
     expect(sendFailure(failure(400, 'unknown', 'phone_not_supported')).report).toBe(false);
   });
 
+  it('reads a 5xx from Auth as a failed send, not the network (auth-js files it as retryable)', () => {
+    expect(
+      sendFailure({ name: 'AuthRetryableFetchError', status: 500, message: 'Error sending WhatsApp OTP' }),
+    ).toEqual({ error: 'send_failed', report: true });
+  });
+
   it('treats a dropped connection as the network, not as a fault', () => {
     expect(sendFailure({ name: 'AuthRetryableFetchError', status: 0, message: 'Failed to fetch' })).toEqual({
       error: 'network',
