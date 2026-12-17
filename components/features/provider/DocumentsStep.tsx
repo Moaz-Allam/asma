@@ -232,6 +232,8 @@ function Picker({
   const { upload, error, isPending } = useProviderUpload(userId, type);
   const input = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState<File | null>(null);
+  // A file picked before hydration has no change handler and is lost: the picker waits for it.
+  const hydrated = useHydrated();
 
   useEffect(() => onBusy?.(isPending), [isPending, onBusy]);
 
@@ -246,7 +248,7 @@ function Picker({
         {...(capture ? { capture: 'user' as const } : {})}
         className="sr-only"
         tabIndex={-1}
-        disabled={locked || isPending}
+        disabled={locked || isPending || !hydrated}
         onChange={(e) => {
           const file = e.target.files?.[0];
           e.target.value = '';
@@ -260,7 +262,7 @@ function Picker({
         variant={hasFile ? 'white' : 'primary'}
         size="md"
         className="self-start"
-        disabled={locked || isPending}
+        disabled={locked || isPending || !hydrated}
         onClick={() => input.current?.click()}
       >
         {isPending ? t('uploading') : hasFile ? t('replace', { what: label }) : t('upload', { what: label })}

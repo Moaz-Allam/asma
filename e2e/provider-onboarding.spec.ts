@@ -260,6 +260,8 @@ test('a provider is reviewed, rejected, fixed and approved, then a replaced docu
   const selfieInput = page.locator(
     `input[type="file"][aria-label="${m(locale, 'ProviderDocs.selfie.title')}"]`,
   );
+  // Before hydration the change handler is not attached and the file would be lost (the flake behind PR #102's rerun).
+  await expect(selfieInput).toBeEnabled();
   await selfieInput.setInputFiles(join(FILES, 'selfie.jpg'));
   await page.getByRole('button', { name: m(locale, 'ProviderForm.confirmReplace') }).click();
   await expect(
