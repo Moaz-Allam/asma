@@ -105,3 +105,86 @@ describe('the structured data', () => {
     expect(serializeJsonLd({ a: '</script><script>alert(1)</script>' })).not.toContain('<');
   });
 });
+
+describe('the business details in the structured data', () => {
+  const [organization] = landingJsonLd({
+    url: 'https://aldebyani.com',
+    locale: 'en',
+    name: 'Aldebyani',
+    description: 'Home services',
+    serviceName: 'Home cleaning',
+    regions: [],
+    faqs: [],
+  });
+
+  it('carries the contact details the footer and Contact page show', () => {
+    expect(organization?.telephone).toMatch(/^\+90/);
+    expect(organization?.email).toContain('@');
+    expect(organization?.address).toMatchObject({ '@type': 'PostalAddress', addressCountry: 'TR' });
+  });
+
+  it('links only full https social pages', () => {
+    const sameAs = organization?.sameAs as string[];
+    expect(sameAs.length).toBeGreaterThan(0);
+    for (const href of sameAs) expect(href).toMatch(/^https:\/\//);
+  });
+
+  it('never throws on a malformed locale from a bot', () => {
+    expect(() =>
+      landingJsonLd({
+        url: 'https://aldebyani.com',
+        locale: 'wp_login.php',
+        name: 'Aldebyani',
+        description: 'Home services',
+        serviceName: 'Home cleaning',
+        regions: [{ code: 'TR', dialCode: '+90', supportWhatsapp: null }],
+        faqs: [],
+      }),
+    ).not.toThrow();
+  });
+});
+
+describe('the rules for AI crawlers', () => {
+  async function loadAi() {
+    vi.resetModules();
+    for (const [name, value] of Object.entries(VALID_ENV)) vi.stubEnv(name, value);
+    vi.doMock('@/lib/region/public', () => ({
+      getPublicRegions: async () => [{ code: 'TR', dialCode: '+90', supportWhatsapp: null }],
+    }));
+    return import('@/lib/seo/ai');
+  }
+
+  it('disallows everything until the site may be indexed', async () => {
+    const ai = await loadAi();
+    expect(ai.robotsText(false, 'https://aldebyani.com')).toBe('User-agent: *\nDisallow: /\n');
+  });
+
+  it('names the AI crawlers, signals the allowed uses and keeps private pages out', async () => {
+    const ai = await loadAi();
+    const text = ai.robotsText(true, 'https://aldebyani.com');
+    expect(text).toMatch(/^User-agent: GPTBot$/m);
+    expect(text).toMatch(/^User-agent: \*$/m);
+    expect(text).toMatch(/^Content-Signal: search=yes, ai-input=yes, ai-train=yes$/m);
+    expect(text).toMatch(/^Disallow: \/\*\/admin$/m);
+    expect(text).toMatch(/^Sitemap: https:\/\/aldebyani\.com\/sitemap\.xml$/m);
+  });
+
+  it('summarises the business with links to the three home pages and none still held back', async () => {
+    const ai = await loadAi();
+    const text = await ai.llmsText('https://aldebyani.com');
+    expect(text.startsWith('# ')).toBe(true);
+    for (const locale of ['ar', 'tr', 'en']) expect(text).toContain(`(https://aldebyani.com/${locale})`);
+    expect(text).toContain('Türkiye');
+    expect(text).not.toContain('/terms');
+    expect(text).toContain('/llms-full.txt');
+  });
+
+  it('gives the questions and answers in every language in the full text', async () => {
+    const ai = await loadAi();
+    const text = await ai.llmsFullText('https://aldebyani.com');
+    expect(text).toContain('## العربية');
+    expect(text).toContain('## Türkçe');
+    expect(text).toContain('## English');
+    expect(text.match(/^### /gm)?.length).toBe(21);
+  });
+});

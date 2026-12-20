@@ -23,6 +23,9 @@ export function indexable(): boolean {
   return Boolean(getEnv().APP_SITE_URL) && appEnv(process.env) === 'production';
 }
 
+/** When the public pages last changed, for the sitemap's lastmod. Move it on when their content changes. */
+export const CONTENT_UPDATED = '2026-12-20';
+
 /** A legal page stays out of search until a lawyer has reviewed the texts (B10) and while any text is a draft (D100, D235). */
 export function legalPageIsFinal(page: keyof typeof en.Legal.pages): boolean {
   return LEGAL_REVIEWED && !JSON.stringify(en.Legal.pages[page]).includes('[draft]');
