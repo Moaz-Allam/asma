@@ -26,7 +26,15 @@ function config(phase: string): NextConfig {
 
     // Page speed (2026-12-20): `radix-ui` re-exports every primitive, and without this each page that used one
     // shipped all of them (Select, Toast, Tabs, ...). Next rewrites the imports to the one primitive used.
-    experimental: { optimizePackageImports: ['radix-ui'] },
+    experimental: {
+      optimizePackageImports: ['radix-ui'],
+      // Hostinger's build servers refuse the loopback connections Turbopack's default child-process workers use for
+      // PostCSS, and Next.js turns worker threads off on Node 24.13.1+ over a Node bug that can only abort the build
+      // (nodejs/node#65100). build:hostinger sets this flag to force worker threads; every other build is unchanged.
+      ...(process.env.TURBOPACK_FORCE_WORKER_THREADS === '1'
+        ? { turbopackPluginRuntimeStrategy: 'forceWorkerThreads' as const }
+        : {}),
+    },
 
     // A type error must fail the build. Silencing this is how a codebase with
     // `strict: true` quietly stops being strict.

@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build && node scripts/check-sourcemaps.mjs",
-    "build:hostinger": "next build --webpack && node scripts/check-sourcemaps.mjs",
+    "build:hostinger": "TURBOPACK_FORCE_WORKER_THREADS=1 next build && node scripts/check-sourcemaps.mjs",
     "start": "next start",
     "lint": "eslint .",
     "lint:rtl": "node scripts/check-logical-classes.mjs",
