@@ -91,6 +91,15 @@ describe('proxy: the nonce and the policy', () => {
     expect(response.headers.get('reporting-endpoints')).toBe('csp-endpoint="https://aldebyani.test/api/csp"');
   });
 
+  it('sends violation reports to the configured origin when the host hands Next its listen address', async () => {
+    const proxy = await loadProxy({ ...VALID_ENV, APP_ORIGIN: 'https://aldebyani.test' });
+    const response = await proxy(new NextRequest('https://0.0.0.0:3000/ar'));
+    const policy = response.headers.get('content-security-policy') ?? '';
+    expect(policy).toContain('report-uri https://aldebyani.test/api/csp');
+    expect(policy).not.toContain('0.0.0.0');
+    expect(response.headers.get('reporting-endpoints')).toBe('csp-endpoint="https://aldebyani.test/api/csp"');
+  });
+
   it.each([
     ['a malformed Sentry DSN', { ...VALID_ENV, NEXT_PUBLIC_SENTRY_DSN: 'nonsense' }],
     ['a missing Supabase URL', { ...VALID_ENV, NEXT_PUBLIC_SUPABASE_URL: '' }],
