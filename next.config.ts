@@ -24,6 +24,10 @@ export default function config(phase: string): NextConfig {
   const nextConfig: NextConfig = {
     reactStrictMode: true,
 
+    // Page speed (2026-12-20): `radix-ui` re-exports every primitive, and without this each page that used one
+    // shipped all of them (Select, Toast, Tabs, ...). Next rewrites the imports to the one primitive used.
+    experimental: { optimizePackageImports: ['radix-ui'] },
+
     // A type error must fail the build. Silencing this is how a codebase with
     // `strict: true` quietly stops being strict.
     //
@@ -44,6 +48,19 @@ export default function config(phase: string): NextConfig {
     // request, with its nonce, in proxy.ts.
     async headers() {
       return [{ source: '/:path*', headers: [...SECURITY_HEADERS] }];
+    },
+
+    // One address per page for search engines (2026-12-20): www.<domain> answers with a permanent redirect to the bare
+    // domain, path and query kept. Vercel did this at its edge; Hostinger serves both names from the same app.
+    async redirects() {
+      return [
+        {
+          source: '/:path*',
+          has: [{ type: 'host', value: 'www\\.(?<bare>.+)' }],
+          destination: 'https://:bare/:path*',
+          permanent: true,
+        },
+      ];
     },
 
     // No rewrites: the telemetry paths /api/e, /api/a/* and /api/csp are our own Route Handlers, which

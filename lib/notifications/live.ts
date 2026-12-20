@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
-import { createSupabaseBrowser } from '@/lib/db/client';
+import type { createSupabaseBrowser } from '@/lib/db/client';
 
 /**
  * Live pings (spec 0011-18 R-9, AC-10, X-4). One private channel per tab, `notices:<own id>`, which only that user can
@@ -22,31 +22,34 @@ export function useNoticePings(userId: string, onPing: () => void): void {
   }, [onPing]);
 
   useEffect(() => {
-    let supabase: ReturnType<typeof createSupabaseBrowser>;
-    try {
-      supabase = createSupabaseBrowser();
-    } catch {
-      return;
-    }
+    // The browser client (supabase-js with Realtime) loads only when a signed in header mounts the bell, as its own
+    // chunk, so signed out pages such as the landing page never download it (page speed, 2026-12-20).
+    let supabase: ReturnType<typeof createSupabaseBrowser> | undefined;
+    let channel: ReturnType<ReturnType<typeof createSupabaseBrowser>['channel']> | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let closed = false;
     let errors = 0;
-    const channel = supabase
-      .channel(`notices:${userId}`, { config: { private: true } })
-      .on('broadcast', { event: 'notice' }, () => {
-        clearTimeout(timer);
-        timer = setTimeout(() => latest.current(), PING_DEBOUNCE_MS);
-      });
 
     void (async () => {
       try {
-        await supabase.realtime.setAuth();
+        const { createSupabaseBrowser: create } = await import('@/lib/db/client');
         if (closed) return;
-        channel.subscribe((status) => {
+        const client = create();
+        supabase = client;
+        const joined = client
+          .channel(`notices:${userId}`, { config: { private: true } })
+          .on('broadcast', { event: 'notice' }, () => {
+            clearTimeout(timer);
+            timer = setTimeout(() => latest.current(), PING_DEBOUNCE_MS);
+          });
+        channel = joined;
+        await client.realtime.setAuth();
+        if (closed) return;
+        joined.subscribe((status) => {
           if (status !== 'CHANNEL_ERROR') return;
           errors += 1;
           // Each retry runs the policy in Postgres: give up quietly, the count still refreshes on navigation.
-          if (errors >= MAX_JOIN_ERRORS) void supabase.removeChannel(channel);
+          if (errors >= MAX_JOIN_ERRORS) void client.removeChannel(joined);
         });
       } catch {
         // Realtime is a nicety here (AC-10): the page still works without it.
@@ -56,7 +59,7 @@ export function useNoticePings(userId: string, onPing: () => void): void {
     return () => {
       closed = true;
       clearTimeout(timer);
-      void supabase.removeChannel(channel);
+      if (supabase && channel) void supabase.removeChannel(channel);
     };
   }, [userId]);
 }
