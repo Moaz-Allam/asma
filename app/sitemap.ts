@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 import { LOCALES } from '@/lib/i18n/direction';
-import { CONTENT_UPDATED, indexable, languageAlternates, publicPageListed, siteUrl } from '@/lib/seo/site';
+import { CONTENT_UPDATED, indexable, languageAlternates, legalPageIsFinal, siteUrl } from '@/lib/seo/site';
 
 /** Spec 0005 AC-29, AC-30: empty until the site may be indexed. A draft legal page never appears. */
 export const dynamic = 'force-dynamic';
@@ -21,7 +21,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ['/distance-sales', 'distanceSales'],
     ['/refunds', 'refunds'],
   ] as const;
-  const paths = ['', ...legal.flatMap(([path, page]) => (publicPageListed(page) ? [path] : []))];
+  const paths = ['', ...legal.flatMap(([path, page]) => (legalPageIsFinal(page) ? [path] : []))];
   return paths.flatMap((path) =>
     LOCALES.map((locale) => ({
       url: `${base}/${locale}${path}`,

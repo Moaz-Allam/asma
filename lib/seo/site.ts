@@ -31,14 +31,6 @@ export function legalPageIsFinal(page: keyof typeof en.Legal.pages): boolean {
   return LEGAL_REVIEWED && !JSON.stringify(en.Legal.pages[page]).includes('[draft]');
 }
 
-/**
- * Whether a public page belongs in the sitemap and llms.txt. Contact carries no noindex (it holds the company details
- * and support line, not legal text), so it is listed now; the legal texts wait for the lawyer.
- */
-export function publicPageListed(page: keyof typeof en.Legal.pages): boolean {
-  return page === 'contact' || legalPageIsFinal(page);
-}
-
 /** `hreflang` for one public path: the three locales, and `x-default` on the bare path (D19). */
 export function languageAlternates(path: string): Record<string, string> {
   const entries = LOCALES.map((locale) => [locale, `/${locale}${path}`]);

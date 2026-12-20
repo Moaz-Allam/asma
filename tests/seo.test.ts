@@ -71,12 +71,6 @@ describe('legal pages and alternates', () => {
     expect(site.legalPageIsFinal('privacy')).toBe(false);
   });
 
-  it('lists the Contact page, which carries no noindex, but no legal text yet', async () => {
-    const site = await loadSite({});
-    expect(site.publicPageListed('contact')).toBe(true);
-    expect(site.publicPageListed('terms')).toBe(false);
-  });
-
   it('names the three locales and x-default', async () => {
     const site = await loadSite({});
     expect(site.languageAlternates('')).toEqual({ ar: '/ar', tr: '/tr', en: '/en', 'x-default': '/' });
@@ -182,7 +176,7 @@ describe('the rules for AI crawlers', () => {
     for (const locale of ['ar', 'tr', 'en']) expect(text).toContain(`(https://aldebyani.com/${locale})`);
     expect(text).toContain('Türkiye');
     expect(text).not.toContain('/terms');
-    expect(text).toContain('https://aldebyani.com/en/contact');
+    expect(text).not.toContain('/contact');
     expect(text).toContain('/llms-full.txt');
   });
 

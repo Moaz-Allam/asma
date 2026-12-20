@@ -7,7 +7,7 @@ import ar from '@/messages/ar.json';
 import en from '@/messages/en.json';
 import tr from '@/messages/tr.json';
 
-import { publicPageListed, siteUrl } from './site';
+import { legalPageIsFinal, siteUrl } from './site';
 
 /**
  * What AI search tools read about the business: `robots.txt` rules for their crawlers and the
@@ -114,7 +114,7 @@ function pageLinks(base: string): string[] {
       `- [${MESSAGES[locale].Seo.title} (${LANGUAGE_NAME[locale]})](${base}/${locale}): ${MESSAGES[locale].Seo.description}`,
   );
   const legal = LEGAL.flatMap(([path, page]) =>
-    publicPageListed(page) ? [`- [${en.Legal.pages[page].title}](${base}/en${path})`] : [],
+    legalPageIsFinal(page) ? [`- [${en.Legal.pages[page].title}](${base}/en${path})`] : [],
   );
   return [...home, ...legal];
 }
