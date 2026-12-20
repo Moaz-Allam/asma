@@ -42,6 +42,12 @@ const MACHINE_ENDPOINTS = [
   'app/api/psp/webhook',
 ];
 
+/**
+ * Public text files for search engines and AI crawlers, the same as the sitemap: built from public messages and
+ * the company details the footer shows, read only, GET only. They read no session and nothing private.
+ */
+const CRAWLER_FILES = ['app/robots.txt', 'app/llms.txt', 'app/llms-full.txt'];
+
 /** Dev only routes (spec 0011-08 AC-15, AC-17): a 404 unless PSP_DRIVER=fake, which this suite never sets. */
 const DEV_ONLY_ENDPOINTS = ['app/api/psp/fake-checkout'];
 
@@ -108,9 +114,24 @@ describe('the route guard', () => {
       expect(routeFiles).toContain(`${route}/route.ts`);
   });
 
+  it('serves the crawler files by GET only, and each still exists', () => {
+    expect(CRAWLER_FILES).toHaveLength(3);
+    for (const route of CRAWLER_FILES) {
+      expect(routeFiles).toContain(`${route}/route.ts`);
+      const source = readFileSync(`${route}/route.ts`, 'utf8');
+      expect(source).toMatch(/export (async )?function GET\(/);
+      expect(source).not.toMatch(/export (async )?function (POST|PUT|PATCH|DELETE)\b/);
+      expect(source).not.toMatch(/cookies|headers\(|createSupabaseServer|service/i);
+    }
+  });
+
   const guarded = routeFiles.filter((file) => {
     const route = file.replace(/\/route\.tsx?$/, '');
-    return !MACHINE_ENDPOINTS.includes(route) && !DEV_ONLY_ENDPOINTS.includes(route);
+    return (
+      !MACHINE_ENDPOINTS.includes(route) &&
+      !DEV_ONLY_ENDPOINTS.includes(route) &&
+      !CRAWLER_FILES.includes(route)
+    );
   });
 
   it.each(DEV_ONLY_ENDPOINTS)('%s is a 404 while the fake PSP is off', async (route) => {

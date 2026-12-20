@@ -1,3 +1,4 @@
+import { COMPANY, socialLinks } from '@/lib/legal/company';
 import type { PublicRegion } from '@/lib/region/public';
 
 /**
@@ -11,8 +12,30 @@ type Faq = { question: string; answer: string };
 /** Our region codes to ISO country codes, for `areaServed`. */
 const COUNTRY: Readonly<Record<string, string>> = { TR: 'TR', KSA: 'SA' };
 
+/** Region names in the page's language. A malformed locale (a bot's path) falls back to English, never throws. */
+function regionNames(locale: string): Intl.DisplayNames {
+  try {
+    return new Intl.DisplayNames([locale], { type: 'region' });
+  } catch {
+    return new Intl.DisplayNames(['en'], { type: 'region' });
+  }
+}
+
+/** The address the Contact page shows, split into its parts: `street, district / city`. */
+function postalAddress(address: string | null) {
+  if (!address) return undefined;
+  const cut = address.lastIndexOf(', ');
+  const [district, city] = cut > 0 ? address.slice(cut + 2).split(' / ') : [];
+  return {
+    '@type': 'PostalAddress',
+    streetAddress: cut > 0 && city ? address.slice(0, cut) : address,
+    ...(city ? { addressLocality: district?.trim(), addressRegion: city.trim() } : {}),
+    addressCountry: 'TR',
+  };
+}
+
 function areaServed(regions: readonly PublicRegion[], locale: string) {
-  const names = new Intl.DisplayNames([locale], { type: 'region' });
+  const names = regionNames(locale);
   return regions.map((region) => {
     const country = COUNTRY[region.code] ?? region.code;
     return { '@type': 'Country', name: names.of(country) ?? country };
@@ -38,8 +61,24 @@ export function landingJsonLd(input: {
       '@type': 'Organization',
       '@id': organization,
       name,
+      alternateName: 'Aldebyani Home Care',
       url,
       logo: `${url}/icon.png`,
+      ...(COMPANY.email ? { email: COMPANY.email } : {}),
+      ...(COMPANY.phone ? { telephone: COMPANY.phone } : {}),
+      ...(COMPANY.address ? { address: postalAddress(COMPANY.address) } : {}),
+      ...(COMPANY.phone || COMPANY.email
+        ? {
+            contactPoint: {
+              '@type': 'ContactPoint',
+              contactType: 'customer service',
+              ...(COMPANY.phone ? { telephone: COMPANY.phone } : {}),
+              ...(COMPANY.email ? { email: COMPANY.email } : {}),
+              availableLanguage: ['ar', 'tr', 'en'],
+            },
+          }
+        : {}),
+      ...(socialLinks().length ? { sameAs: socialLinks().map(({ href }) => href) } : {}),
     },
     {
       '@context': context,

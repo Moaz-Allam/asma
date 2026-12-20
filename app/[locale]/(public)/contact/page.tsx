@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { LegalDocument } from '@/components/shared/LegalDocument';
 import { SupportLink } from '@/components/shared/SupportLink';
 import { getPublicRegions } from '@/lib/region/public';
+import { languageAlternates } from '@/lib/seo/site';
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -11,7 +12,25 @@ type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: 'Legal' });
-  return { title: t('pages.contact.title') };
+  const seo = await getTranslations({ locale, namespace: 'Seo' });
+  const title = `${t('pages.contact.title')} | Aldebyani Home Care`;
+  const description = t('pages.contact.intro');
+  const image = { url: `/og/${locale}.png`, width: 1200, height: 630, alt: seo('imageAlt') };
+  return {
+    title,
+    description,
+    alternates: { canonical: `/${locale}/contact`, languages: languageAlternates('/contact') },
+    openGraph: {
+      type: 'website',
+      url: `/${locale}/contact`,
+      siteName: 'Aldebyani',
+      locale,
+      title,
+      description,
+      images: [image],
+    },
+    twitter: { card: 'summary_large_image', title, description, images: [image.url] },
+  };
 }
 
 export default async function Page({ params }: Props) {
