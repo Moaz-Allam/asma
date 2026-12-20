@@ -14,7 +14,7 @@ const withNextIntl = createNextIntlPlugin('./lib/i18n/request.ts');
 // The value of PHASE_PRODUCTION_BUILD in next/constants, written out so this file needs no CommonJS import.
 const PHASE_PRODUCTION_BUILD = 'phase-production-build';
 
-export default function config(phase: string): NextConfig {
+function config(phase: string): NextConfig {
   const env = { ...process.env, NEXT_PHASE: phase };
   // Spec 0004 AC-9: a deployment build without its keys stops here, naming each missing one. The boot
   // check is the same function, called from register() in instrumentation.ts.
@@ -108,3 +108,9 @@ export default function config(phase: string): NextConfig {
     },
   });
 }
+
+// Exported as a plain object, resolved once, not as a function of the phase: Hostinger's Node.js build wraps
+// next.config and drops a function export, which silently loses next-intl's plugin (every page then fails with
+// "Couldn't find next-intl config file"). Only the build phase changes anything above, and `next build` is the one
+// command that passes `build`, so Vercel, CI and local builds get the same config as before.
+export default config(process.argv.includes('build') ? PHASE_PRODUCTION_BUILD : 'phase-production-server');
