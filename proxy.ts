@@ -71,13 +71,30 @@ function supabaseUrl(): string {
   }
 }
 
+/**
+ * The public origin for CSP violation reports. Behind a host that hands Next its own listen address (Hostinger's
+ * Node.js hosting gives `https://0.0.0.0:3000`), the request's origin is not one a browser can reach, and every
+ * report is lost. So a configured origin wins, `APP_ORIGIN` then `APP_SITE_URL`, and the request's origin is the
+ * fallback. Never throws (AC-13).
+ */
+function reportOrigin(request: NextRequest): string {
+  try {
+    const env = getEnv();
+    const configured = env.APP_ORIGIN || env.APP_SITE_URL;
+    if (configured) return configured;
+  } catch {
+    // A broken environment already stops the boot in instrumentation.ts; fall back below.
+  }
+  return request.nextUrl.origin;
+}
+
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   // First, so the render below sees refreshed cookies in the headers copied from this request.
   const session = await refreshSession(request);
 
   // A random one time token per request, base64 as CSP nonces are written.
   const nonce = btoa(crypto.randomUUID());
-  const reportUri = cspReportUri(request.nextUrl.origin);
+  const reportUri = cspReportUri(reportOrigin(request));
   const csp = buildCsp(nonce, {
     dev: process.env.NODE_ENV === 'development',
     supabaseUrl: supabaseUrl(),
