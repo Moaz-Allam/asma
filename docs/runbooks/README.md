@@ -18,6 +18,7 @@ the dashboard first) or in a terminal logged in to the owner's accounts.
 | [restore.md](restore.md) | Restoring a backup, and the restore drill (AC-3) |
 | [wipe-test-data.md](wipe-test-data.md) | Removing test data from production before launch (AC-8) |
 | [staging.md](staging.md) | The staging project plan (AC-2, S34) |
+| [hostinger.md](hostinger.md) | How the live site builds and deploys on Hostinger, and how to roll back |
 
 Shared rules:
 
